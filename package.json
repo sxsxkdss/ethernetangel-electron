@@ -1,0 +1,63 @@
+{
+  "name": "ethernetangel-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cross-platform desktop client for ethernetangel with Discord RPC, tray, synced lyrics, equalizer, visualizer, and Last.fm scrobbling",
+  "main": "src/main/index.js",
+  "author": "ethernetangel",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win",
+    "build:win:dir": "electron-builder --win --dir",
+    "build:linux": "electron-builder --linux",
+    "build:all": "electron-builder --win --linux",
+    "gen-icons": "node scripts/generate-icons.js"
+  },
+  "dependencies": {
+    "@xhayper/discord-rpc": "^1.2.3"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.ethernetangel.desktop",
+    "productName": "ethernetangel",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "assets/icon.png",
+      "category": "AudioVideo;Audio;Music;Player;",
+      "desktop": {
+        "Name": "ethernetangel",
+        "Comment": "ethernetangel music archive desktop client",
+        "StartupWMClass": "ethernetangel"
+      }
+    }
+  }
+}

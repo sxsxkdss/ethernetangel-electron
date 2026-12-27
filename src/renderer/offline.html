@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ethernetangel — offline</title>
+  <style>
+    * { box-sizing: border-box; border-radius: 0; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #090909;
+      color: #c4c4c4;
+      font-family: "Times New Roman", Times, serif;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 24px 24px;
+    }
+    .card {
+      width: min(460px, 100%);
+      background: #050505;
+      border: 1px solid #202020;
+      padding: 28px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 400;
+      color: #e8e8e8;
+      letter-spacing: 0.02em;
+    }
+    p {
+      margin: 0;
+      color: #8f8f8f;
+      font-size: 16px;
+      line-height: 1.45;
+    }
+    .meta {
+      font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+      font-size: 11px;
+      color: #6f6f6f;
+      background: #090909;
+      border: 1px solid #1b1b1b;
+      padding: 10px 12px;
+      word-break: break-all;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding-top: 6px;
+    }
+    button {
+      background: none;
+      border: 1px solid #2e2e2e;
+      color: #e8e8e8;
+      padding: 6px 12px;
+      font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: #555;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>ethernetangel</h1>
+    <p id="off-hint">Не удалось загрузить сервер ethernetangel. Проверьте интернет или URL сервера в настройках.</p>
+    <div id="off-meta" class="meta"></div>
+    <div class="actions">
+      <button id="btn-retry" type="button">[ Повторить ]</button>
+      <button id="btn-settings" type="button">[ Настройки десктопа ]</button>
+    </div>
+  </main>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const targetUrl = params.get('url') || '';
+    const errText = params.get('error') || '';
+    const metaEl = document.getElementById('off-meta');
+    const lines = [];
+    if (targetUrl) lines.push(`URL: ${targetUrl}`);
+    if (errText) lines.push(`Error: ${errText}`);
+    metaEl.textContent = lines.join('\n') || 'Connection failed';
+
+    document.getElementById('btn-retry').addEventListener('click', () => {
+      if (window.eaDesktop && typeof window.eaDesktop.retryServer === 'function') {
+        window.eaDesktop.retryServer();
+      } else if (targetUrl) {
+        location.href = targetUrl;
+      }
+    });
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      window.eaDesktop?.openSettings?.();
+    });
+  </script>
+</body>
+</html>
