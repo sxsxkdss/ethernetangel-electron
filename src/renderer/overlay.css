@@ -1,7 +1,31 @@
 /* ethernetangel desktop overlay styles (injected via webContents.insertCSS to preserve strict site CSP) */
 
 :root {
-  --ea-tb-h: 34px;
+  --ea-tb-h: 42px;
+}
+
+/* ===== Smooth Fluid Scaling on Window Resize ===== */
+html {
+  font-size: clamp(14px, 0.72vw + 10.5px, 19px) !important;
+}
+
+.wrap {
+  width: min(clamp(760px, 86vw, 1240px), calc(100% - clamp(20px, 4vw, 64px))) !important;
+}
+
+.topbar {
+  gap: clamp(8px, 1.6vw, 20px) !important;
+  padding: clamp(6px, 0.8vw, 10px) clamp(10px, 1.4vw, 16px) !important;
+}
+
+.top-nav,
+.top-right {
+  gap: clamp(8px, 1.4vw, 18px) !important;
+}
+
+.dock {
+  gap: clamp(8px, 1.3vw, 16px) !important;
+  padding: clamp(9px, 1vw, 13px) clamp(10px, 1.4vw, 16px) clamp(12px, 1.2vw, 17px) !important;
 }
 
 /* ===== Dark Frosted Glass Mode (Windows Acrylic / Linux compositor) ===== */
@@ -41,7 +65,7 @@ html.ea-glass #ea-desktop-titlebar {
 }
 
 body.ea-native-frame {
-  --ea-tb-h: 30px;
+  --ea-tb-h: 32px;
 }
 
 body.ea-has-titlebar {
@@ -121,13 +145,13 @@ body.ea-has-titlebar .topbar-shell {
 }
 
 .ea-tb-left {
-  gap: 8px;
+  gap: clamp(6px, 0.8vw, 10px);
 }
 
 .ea-tb-brand {
   color: #e8e8e8;
   font-family: 'Fraktur', 'FrakturFallback', "Times New Roman", serif;
-  font-size: 16px;
+  font-size: clamp(15px, 1.2vw + 6px, 19px);
   letter-spacing: 0.02em;
   padding-right: 4px;
 }
@@ -136,13 +160,13 @@ body.ea-has-titlebar .topbar-shell {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: none;
   background: transparent;
   color: #6f6f6f;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
   transition: color 140ms ease, background-color 140ms ease;
 }
@@ -153,21 +177,21 @@ body.ea-has-titlebar .topbar-shell {
 }
 
 .ea-tb-tools {
-  gap: 10px;
-  padding-right: 8px;
+  gap: clamp(4px, 0.9vw, 12px);
+  padding-right: clamp(6px, 0.8vw, 10px);
 }
 
 .ea-tb-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 22px;
-  padding: 0 5px;
+  height: 26px;
+  padding: 0 6px;
   border: none;
   background: transparent;
   color: #7c7c7c;
   font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
-  font-size: 11px;
+  font-size: clamp(10.5px, 0.55vw + 6.5px, 12px);
   white-space: nowrap;
   cursor: pointer;
   transition: color 140ms ease;
@@ -202,12 +226,12 @@ body.ea-has-titlebar .topbar-shell {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
+  width: 46px;
   height: 100%;
   border: none;
   background: transparent;
   color: #9e9e9e;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease;
 }
@@ -222,16 +246,23 @@ body.ea-has-titlebar .topbar-shell {
   color: #ffffff;
 }
 
-/* ===== Audio Visualizer Canvas ===== */
+/* ===== Integrated Dock Top Spectrum Strip ===== */
+#ea-vis-wrap {
+  width: 100%;
+  padding: 4px 0 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+#ea-vis-wrap[hidden] {
+  display: none !important;
+}
+
 #ea-desktop-visualizer {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(1058px, calc(100% - 64px));
-  height: 64px;
-  z-index: 35;
+  display: block;
+  width: min(clamp(760px, 86vw, 1240px), calc(100% - clamp(20px, 4vw, 64px)));
+  height: 18px;
+  margin-inline: auto;
   pointer-events: none;
-  background: linear-gradient(to top, rgba(5, 5, 5, 0.85) 0%, rgba(5, 5, 5, 0.32) 60%, transparent 100%);
 }
 
 /* ===== Synced Lyrics Slide-Over Drawer ===== */

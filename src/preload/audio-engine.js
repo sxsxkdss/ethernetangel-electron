@@ -37,16 +37,13 @@ class DesktopAudioEngine {
     };
     this.visMode = 'off';
 
+    this.visWrap = null;
     this.canvas = null;
     this.canvasCtx = null;
     this.rafId = null;
     this.freqData = null;
     this.lastDrawAt = 0;
     this.prevLevels = [];
-    this.glyphSprites = null;
-    this.glyphDpr = 0;
-    this.glyphCellW = 0;
-    this.glyphCellH = 0;
   }
 
   init(eqConfig, visMode) {
@@ -212,84 +209,70 @@ class DesktopAudioEngine {
   }
 
   _ensureCanvas() {
-    if (this.canvas && this.canvas.isConnected) return this.canvas;
-    const existing = document.getElementById('ea-desktop-visualizer');
-    if (existing) {
-      this.canvas = existing;
-      this.canvasCtx = existing.getContext('2d');
-      return existing;
+    const dockShell = document.querySelector('.dock-shell');
+    if (this.visWrap && this.visWrap.isConnected && this.canvas && this.canvas.isConnected) {
+      return this.canvas;
     }
-    const canvas = document.createElement('canvas');
-    canvas.id = 'ea-desktop-visualizer';
-    canvas.hidden = true;
-    canvas.setAttribute('aria-hidden', 'true');
-    document.body?.appendChild(canvas);
+
+    let wrap = document.getElementById('ea-vis-wrap');
+    let canvas = document.getElementById('ea-desktop-visualizer');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'ea-vis-wrap';
+      wrap.hidden = true;
+      wrap.setAttribute('aria-hidden', 'true');
+    }
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.id = 'ea-desktop-visualizer';
+      canvas.setAttribute('aria-hidden', 'true');
+    }
+    if (canvas.parentElement !== wrap) {
+      wrap.appendChild(canvas);
+    }
+
+    if (dockShell && wrap.parentElement !== dockShell) {
+      dockShell.prepend(wrap);
+    }
+
+    this.visWrap = wrap;
     this.canvas = canvas;
     this.canvasCtx = canvas.getContext('2d');
 
-    window.addEventListener('resize', () => this._positionCanvas());
+    if (!this._resizeBound) {
+      this._resizeBound = true;
+      window.addEventListener('resize', () => this._positionCanvas());
+    }
     this._positionCanvas();
     return canvas;
   }
 
   _positionCanvas() {
-    if (!this.canvas) return;
-    const dock = document.querySelector('.dock-shell') || document.getElementById('dock-bar');
-    if (!dock) {
-      this.canvas.hidden = true;
+    const dockShell = document.querySelector('.dock-shell');
+    if (!dockShell) {
+      if (this.visWrap) this.visWrap.hidden = true;
       return;
     }
+    if (!this.visWrap || this.visWrap.parentElement !== dockShell) {
+      this._ensureCanvas();
+    }
+    if (!this.canvas || !this.visWrap) return;
+
     if (!this.dockObserver && typeof ResizeObserver !== 'undefined') {
       this.dockObserver = new ResizeObserver(() => this._positionCanvas());
-      this.dockObserver.observe(dock);
+      this.dockObserver.observe(dockShell);
     }
-    const rect = dock.getBoundingClientRect();
-    const bottom = Math.max(0, Math.round(window.innerHeight - rect.top));
-    this.canvas.style.bottom = `${bottom}px`;
 
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const box = this.canvas.getBoundingClientRect();
-    const cssW = Math.max(200, Math.round(box.width || Math.min(1058, window.innerWidth - 64)));
-    const cssH = 64;
+    const cssW = Math.max(160, Math.round(box.width || Math.min(1058, window.innerWidth - 64)));
+    const cssH = 18;
     const targetW = Math.round(cssW * dpr);
     const targetH = Math.round(cssH * dpr);
     if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
       this.canvas.width = targetW;
       this.canvas.height = targetH;
       this.canvas.style.height = `${cssH}px`;
-    }
-    this._ensureGlyphSprites(dpr);
-  }
-
-  _ensureGlyphSprites(dpr) {
-    if (this.glyphSprites && this.glyphDpr === dpr) return;
-    this.glyphDpr = dpr;
-    const fontSize = Math.round(12 * dpr);
-    const cellW = Math.round(14 * dpr);
-    const cellH = Math.round(10 * dpr);
-    this.glyphCellW = cellW;
-    this.glyphCellH = cellH;
-
-    const specs = [
-      ['hash', '#', '#a8a8a8'],
-      ['eq', '=', '#c8c8c8'],
-      ['colon', ':', '#dfdfdf'],
-      ['peak', '^', '#f2f2f2'],
-      ['dot', '.', '#f2f2f2'],
-      ['idle', '.', 'rgba(130, 130, 130, 0.35)'],
-    ];
-    this.glyphSprites = {};
-    for (const [key, ch, color] of specs) {
-      const tile = document.createElement('canvas');
-      tile.width = cellW;
-      tile.height = cellH;
-      const tctx = tile.getContext('2d');
-      tctx.font = `700 ${fontSize}px ui-monospace, "Cascadia Mono", "Consolas", monospace`;
-      tctx.textAlign = 'center';
-      tctx.textBaseline = 'middle';
-      tctx.fillStyle = color;
-      tctx.fillText(ch, cellW / 2, cellH / 2 + 0.5 * dpr);
-      this.glyphSprites[key] = tile;
     }
   }
 
@@ -302,10 +285,11 @@ class DesktopAudioEngine {
   }
 
   _syncVisualizerLoop() {
-    if (!this.canvas) return;
-    const dock = document.querySelector('.dock-shell') || document.getElementById('dock-bar');
+    this._ensureCanvas();
+    if (!this.canvas || !this.visWrap) return;
+    const dock = document.querySelector('.dock-shell');
     const shouldShow = this.visMode !== 'off' && Boolean(dock) && !document.hidden;
-    this.canvas.hidden = !shouldShow;
+    this.visWrap.hidden = !shouldShow;
 
     if (!shouldShow || !this.analyser) {
       if (this.rafId !== null) {
@@ -321,7 +305,6 @@ class DesktopAudioEngine {
     this._positionCanvas();
 
     if (!this._anyPlaying()) {
-      // Draw a flat resting hairline then pause the loop
       this._drawFrame(true);
       if (this.rafId !== null) {
         cancelAnimationFrame(this.rafId);
@@ -356,51 +339,32 @@ class DesktopAudioEngine {
     if (!ctx || !canvas) return;
 
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    this._ensureGlyphSprites(dpr);
-
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    const rows = 6;
-    const cellW = this.glyphCellW || Math.round(14 * dpr);
-    const cellH = this.glyphCellH || Math.round(10 * dpr);
-    const totalCols = Math.max(16, Math.min(72, Math.floor(w / cellW)));
-    const strideX = w / totalCols;
-    const padX = (strideX - cellW) / 2;
-    const baseBottom = h - 2 * dpr;
+    const pitch = Math.round(5 * dpr);
+    const totalCols = Math.max(32, Math.min(180, Math.floor(w / pitch)));
+    const stride = w / totalCols;
+    const barW = Math.max(1.5 * dpr, Math.floor(stride * 0.46));
 
     if (this.prevLevels.length !== totalCols) {
       this.prevLevels = new Array(totalCols).fill(0);
     }
 
-    const sprites = this.glyphSprites;
-    const drawAsciiCol = (colIdx, levelFloat) => {
-      const x = Math.round(colIdx * strideX + padX);
-      const lit = Math.max(0, Math.min(rows, Math.round(levelFloat * rows)));
-      if (lit === 0) {
-        const y = Math.round(baseBottom - cellH);
-        ctx.drawImage(sprites.idle, x, y);
-        return;
-      }
-      for (let r = 0; r < lit; r++) {
-        const y = Math.round(baseBottom - (r + 1) * cellH);
-        let tile = sprites.hash;
-        if (r === lit - 1) {
-          tile = lit === rows ? sprites.peak : sprites.dot;
-        } else if (r >= rows - 2) {
-          tile = sprites.colon;
-        } else if (r >= 2) {
-          tile = sprites.eq;
-        }
-        ctx.drawImage(tile, x, y);
-      }
+    const drawStroke = (colIdx, levelFloat) => {
+      const x = Math.round(colIdx * stride + (stride - barW) / 2);
+      const bh = Math.max(1.5 * dpr, Math.round(levelFloat * (h - 2 * dpr)));
+      ctx.fillStyle = levelFloat > 0.62
+        ? '#dedede'
+        : (levelFloat > 0.30 ? '#8f8f8f' : '#4a4a4a');
+      ctx.fillRect(x, h - bh, Math.round(barW), bh);
     };
 
     if (idle) {
       for (let c = 0; c < totalCols; c++) {
         this.prevLevels[c] = 0;
-        drawAsciiCol(c, 0);
+        drawStroke(c, 0.06);
       }
       return;
     }
@@ -431,7 +395,7 @@ class DesktopAudioEngine {
         const target = sampleBand(c, totalCols);
         const cur = Math.max(target, this.prevLevels[c] * 0.8);
         this.prevLevels[c] = cur;
-        drawAsciiCol(c, cur);
+        drawStroke(c, cur);
       }
     } else if (this.visMode === 'mirror') {
       const half = Math.floor(totalCols / 2);
@@ -439,8 +403,8 @@ class DesktopAudioEngine {
         const target = sampleBand(i, half);
         const cur = Math.max(target, this.prevLevels[i] * 0.8);
         this.prevLevels[i] = cur;
-        drawAsciiCol(half + i, cur);
-        drawAsciiCol(half - 1 - i, cur);
+        drawStroke(half + i, cur);
+        drawStroke(half - 1 - i, cur);
       }
     }
   }
