@@ -41,6 +41,12 @@ class DesktopAudioEngine {
     this.canvasCtx = null;
     this.rafId = null;
     this.freqData = null;
+    this.lastDrawAt = 0;
+    this.prevLevels = [];
+    this.glyphSprites = null;
+    this.glyphDpr = 0;
+    this.glyphCellW = 0;
+    this.glyphCellH = 0;
   }
 
   init(eqConfig, visMode) {
@@ -85,8 +91,8 @@ class DesktopAudioEngine {
     });
 
     const analyser = ctx.createAnalyser();
-    analyser.fftSize = 256;
-    analyser.smoothingTimeConstant = 0.78;
+    analyser.fftSize = 512;
+    analyser.smoothingTimeConstant = 0.72;
 
     let node = preamp;
     for (const f of filters) {
@@ -242,13 +248,48 @@ class DesktopAudioEngine {
     this.canvas.style.bottom = `${bottom}px`;
 
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.max(100, window.innerWidth);
-    const h = 52;
-    if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
-      this.canvas.width = Math.round(w * dpr);
-      this.canvas.height = Math.round(h * dpr);
-      this.canvas.style.width = `${w}px`;
-      this.canvas.style.height = `${h}px`;
+    const box = this.canvas.getBoundingClientRect();
+    const cssW = Math.max(200, Math.round(box.width || Math.min(1058, window.innerWidth - 64)));
+    const cssH = 64;
+    const targetW = Math.round(cssW * dpr);
+    const targetH = Math.round(cssH * dpr);
+    if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+      this.canvas.width = targetW;
+      this.canvas.height = targetH;
+      this.canvas.style.height = `${cssH}px`;
+    }
+    this._ensureGlyphSprites(dpr);
+  }
+
+  _ensureGlyphSprites(dpr) {
+    if (this.glyphSprites && this.glyphDpr === dpr) return;
+    this.glyphDpr = dpr;
+    const fontSize = Math.round(12 * dpr);
+    const cellW = Math.round(14 * dpr);
+    const cellH = Math.round(10 * dpr);
+    this.glyphCellW = cellW;
+    this.glyphCellH = cellH;
+
+    const specs = [
+      ['hash', '#', '#a8a8a8'],
+      ['eq', '=', '#c8c8c8'],
+      ['colon', ':', '#dfdfdf'],
+      ['peak', '^', '#f2f2f2'],
+      ['dot', '.', '#f2f2f2'],
+      ['idle', '.', 'rgba(130, 130, 130, 0.35)'],
+    ];
+    this.glyphSprites = {};
+    for (const [key, ch, color] of specs) {
+      const tile = document.createElement('canvas');
+      tile.width = cellW;
+      tile.height = cellH;
+      const tctx = tile.getContext('2d');
+      tctx.font = `700 ${fontSize}px ui-monospace, "Cascadia Mono", "Consolas", monospace`;
+      tctx.textAlign = 'center';
+      tctx.textBaseline = 'middle';
+      tctx.fillStyle = color;
+      tctx.fillText(ch, cellW / 2, cellH / 2 + 0.5 * dpr);
+      this.glyphSprites[key] = tile;
     }
   }
 
@@ -290,7 +331,7 @@ class DesktopAudioEngine {
     }
 
     if (this.rafId !== null) return;
-    const tick = () => {
+    const tick = (now) => {
       if (this.visMode === 'off' || document.hidden || !this.analyser) {
         this.rafId = null;
         return;
@@ -300,7 +341,10 @@ class DesktopAudioEngine {
         this.rafId = null;
         return;
       }
-      this._drawFrame(false);
+      if (now - this.lastDrawAt >= 33) {
+        this.lastDrawAt = now;
+        this._drawFrame(false);
+      }
       this.rafId = requestAnimationFrame(tick);
     };
     this.rafId = requestAnimationFrame(tick);
@@ -312,75 +356,91 @@ class DesktopAudioEngine {
     if (!ctx || !canvas) return;
 
     const dpr = Math.min(2, window.devicePixelRatio || 1);
+    this._ensureGlyphSprites(dpr);
+
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    const rows = 5;
-    const fontSize = Math.round(9.5 * dpr);
-    const cellH = (h - 4 * dpr) / rows;
-    const cellW = Math.max(Math.round(7.5 * dpr), Math.round(fontSize * 0.78));
-    const totalCols = Math.max(12, Math.floor(w / cellW));
-    const startX = Math.floor((w - totalCols * cellW) / 2);
+    const rows = 6;
+    const cellW = this.glyphCellW || Math.round(14 * dpr);
+    const cellH = this.glyphCellH || Math.round(10 * dpr);
+    const totalCols = Math.max(16, Math.min(72, Math.floor(w / cellW)));
+    const strideX = w / totalCols;
+    const padX = (strideX - cellW) / 2;
+    const baseBottom = h - 2 * dpr;
 
-    ctx.font = `${fontSize}px ui-monospace, "Cascadia Mono", "Consolas", monospace`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    if (this.prevLevels.length !== totalCols) {
+      this.prevLevels = new Array(totalCols).fill(0);
+    }
 
+    const sprites = this.glyphSprites;
     const drawAsciiCol = (colIdx, levelFloat) => {
-      const x = startX + colIdx * cellW + cellW / 2;
+      const x = Math.round(colIdx * strideX + padX);
       const lit = Math.max(0, Math.min(rows, Math.round(levelFloat * rows)));
       if (lit === 0) {
-        const y = h - 2 * dpr - cellH * 0.5;
-        ctx.fillStyle = 'rgba(92, 92, 92, 0.30)';
-        ctx.fillText('.', x, y);
+        const y = Math.round(baseBottom - cellH);
+        ctx.drawImage(sprites.idle, x, y);
         return;
       }
       for (let r = 0; r < lit; r++) {
-        const y = h - 2 * dpr - (r + 0.5) * cellH;
-        const isTop = r === lit - 1;
-        let glyph = '#';
-        if (isTop) {
-          glyph = lit === rows ? '^' : (lit >= 3 ? '.' : ':');
+        const y = Math.round(baseBottom - (r + 1) * cellH);
+        let tile = sprites.hash;
+        if (r === lit - 1) {
+          tile = lit === rows ? sprites.peak : sprites.dot;
         } else if (r >= rows - 2) {
-          glyph = ':';
-        } else if (r >= 1) {
-          glyph = '=';
+          tile = sprites.colon;
+        } else if (r >= 2) {
+          tile = sprites.eq;
         }
-        const ratio = (r + 1) / rows;
-        const alpha = 0.35 + ratio * 0.62;
-        ctx.fillStyle = isTop || ratio >= 0.8
-          ? `rgba(232, 232, 232, ${alpha.toFixed(2)})`
-          : `rgba(148, 148, 148, ${alpha.toFixed(2)})`;
-        ctx.fillText(glyph, x, y);
+        ctx.drawImage(tile, x, y);
       }
     };
 
     if (idle) {
       for (let c = 0; c < totalCols; c++) {
+        this.prevLevels[c] = 0;
         drawAsciiCol(c, 0);
       }
       return;
     }
 
     this.analyser.getByteFrequencyData(this.freqData);
-    // Focus on musical spectrum (skip ultra-high empty bins)
-    const usableBins = Math.max(16, Math.floor(this.freqData.length * 0.72));
+    const maxBin = Math.max(24, Math.floor(this.freqData.length * 0.78));
+
+    const sampleBand = (idx, count) => {
+      const t0 = idx / Math.max(1, count);
+      const t1 = (idx + 1) / Math.max(1, count);
+      const b0 = Math.max(1, Math.min(maxBin - 1, Math.floor(Math.pow(t0, 1.75) * maxBin)));
+      const b1 = Math.max(b0 + 1, Math.min(maxBin, Math.floor(Math.pow(t1, 1.75) * maxBin)));
+      let sum = 0;
+      let peak = 0;
+      for (let b = b0; b < b1; b++) {
+        const v = this.freqData[b] / 255;
+        sum += v;
+        if (v > peak) peak = v;
+      }
+      const avg = sum / Math.max(1, b1 - b0);
+      const blended = avg * 0.55 + peak * 0.45;
+      const tilt = 1 + 0.85 * t0;
+      return Math.max(0, Math.min(1, Math.pow(blended * tilt, 0.85)));
+    };
 
     if (this.visMode === 'bars') {
       for (let c = 0; c < totalCols; c++) {
-        const binIdx = Math.min(usableBins - 1, Math.floor((c / totalCols) * usableBins));
-        const val = this.freqData[binIdx] / 255;
-        drawAsciiCol(c, Math.pow(val, 0.9));
+        const target = sampleBand(c, totalCols);
+        const cur = Math.max(target, this.prevLevels[c] * 0.8);
+        this.prevLevels[c] = cur;
+        drawAsciiCol(c, cur);
       }
     } else if (this.visMode === 'mirror') {
       const half = Math.floor(totalCols / 2);
       for (let i = 0; i < half; i++) {
-        const binIdx = Math.min(usableBins - 1, Math.floor((i / Math.max(1, half)) * usableBins));
-        const val = this.freqData[binIdx] / 255;
-        const lvl = Math.pow(val, 0.9);
-        drawAsciiCol(half + i, lvl);
-        drawAsciiCol(half - 1 - i, lvl);
+        const target = sampleBand(i, half);
+        const cur = Math.max(target, this.prevLevels[i] * 0.8);
+        this.prevLevels[i] = cur;
+        drawAsciiCol(half + i, cur);
+        drawAsciiCol(half - 1 - i, cur);
       }
     }
   }

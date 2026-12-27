@@ -14,7 +14,7 @@ let overlayUI = null;
 
 contextBridge.exposeInMainWorld('eaDesktop', {
   isDesktop: true,
-  version: '1.0.5',
+  version: '1.0.6',
   reportPlayback: (data) => tracker.reportFromBridge(data),
   openSettings: () => overlayUI?.openSettings(),
   openLyrics: () => overlayUI?.openLyrics(),

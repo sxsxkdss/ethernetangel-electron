@@ -18,22 +18,26 @@ html.ea-glass body {
 }
 
 html.ea-glass .topbar-shell {
-  background: transparent !important;
+  background: rgba(5, 5, 5, var(--ea-glass-bar-a, 0.78)) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 html.ea-glass .topbar {
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 html.ea-glass .dock-shell {
   background: rgba(5, 5, 5, var(--ea-glass-dock-a, 0.82)) !important;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 html.ea-glass #ea-desktop-titlebar {
-  background: rgba(5, 5, 5, var(--ea-glass-bar-a, 0.68)) !important;
+  background: rgba(5, 5, 5, var(--ea-glass-bar-a, 0.78)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 body.ea-native-frame {
@@ -46,6 +50,7 @@ body.ea-has-titlebar {
 
 body.ea-has-titlebar .topbar-shell {
   top: var(--ea-tb-h) !important;
+  padding-top: 0 !important;
 }
 
 #ea-desktop-titlebar.is-native-frame {
@@ -220,12 +225,13 @@ body.ea-has-titlebar .topbar-shell {
 /* ===== Audio Visualizer Canvas ===== */
 #ea-desktop-visualizer {
   position: fixed;
-  left: 0;
-  right: 0;
-  height: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1058px, calc(100% - 64px));
+  height: 64px;
   z-index: 35;
   pointer-events: none;
-  opacity: 0.9;
+  background: linear-gradient(to top, rgba(5, 5, 5, 0.85) 0%, rgba(5, 5, 5, 0.32) 60%, transparent 100%);
 }
 
 /* ===== Synced Lyrics Slide-Over Drawer ===== */
