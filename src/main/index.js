@@ -20,7 +20,10 @@ const { TrayController } = require('./tray');
 
 const OVERLAY_CSS_PATH = path.resolve(__dirname, '../renderer/overlay.css');
 const OFFLINE_HTML_PATH = path.resolve(__dirname, '../renderer/offline.html');
-const ICON_PATH = path.resolve(__dirname, '../../assets/icon.png');
+const ICON_PATH = path.resolve(
+  __dirname,
+  process.platform === 'win32' ? '../../assets/icon.ico' : '../../assets/icon.png'
+);
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 if (process.platform === 'win32') {

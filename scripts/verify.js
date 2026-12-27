@@ -44,13 +44,37 @@ function testIcons() {
   assert.ok(ico.length > 22, 'icon.ico too small');
   assert.equal(ico.readUInt16LE(0), 0, 'ICO reserved bytes must be 0');
   assert.equal(ico.readUInt16LE(2), 1, 'ICO type must be 1');
-  assert.equal(ico.readUInt16LE(4), 1, 'ICO image count must be 1');
+
+  const expectedSizes = [16, 24, 32, 48, 64, 128, 256];
+  const count = ico.readUInt16LE(4);
+  assert.equal(count, expectedSizes.length, `ICO must contain ${expectedSizes.length} frames`);
 
   const pngSig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  assert.ok(ico.subarray(22, 30).equals(pngSig), 'ICO payload must be valid PNG');
+  for (let i = 0; i < count; i++) {
+    const o = 6 + i * 16;
+    const w = ico.readUInt8(o) || 256;
+    const h = ico.readUInt8(o + 1) || 256;
+    const sz = ico.readUInt32LE(o + 8);
+    const off = ico.readUInt32LE(o + 12);
+    assert.equal(w, expectedSizes[i], `ICO entry ${i} width mismatch`);
+    assert.equal(h, expectedSizes[i], `ICO entry ${i} height mismatch`);
+    assert.ok(off + sz <= ico.length, `ICO entry ${i} out of bounds`);
+
+    if (expectedSizes[i] === 256) {
+      assert.ok(ico.subarray(off, off + 8).equals(pngSig), '256px ICO entry must be valid PNG');
+      assert.equal(ico.readUInt32BE(off + 16), 256, '256px PNG actual width must be 256');
+      assert.equal(ico.readUInt32BE(off + 20), 256, '256px PNG actual height must be 256');
+    } else {
+      assert.equal(ico.readUInt32LE(off), 40, `${expectedSizes[i]}px DIB header size must be 40`);
+      assert.equal(ico.readInt32LE(off + 4), expectedSizes[i], `${expectedSizes[i]}px DIB width mismatch`);
+      assert.equal(ico.readInt32LE(off + 8), expectedSizes[i] * 2, `${expectedSizes[i]}px DIB height mismatch`);
+      assert.equal(ico.readUInt16LE(off + 14), 32, `${expectedSizes[i]}px DIB must be 32bpp`);
+    }
+  }
+
   assert.ok(fs.readFileSync(pngPath).subarray(0, 8).equals(pngSig), 'icon.png invalid PNG');
   assert.ok(fs.readFileSync(trayPath).subarray(0, 8).equals(pngSig), 'tray.png invalid PNG');
-  console.log('[ok] icon assets valid');
+  console.log('[ok] icon assets valid (7-size multi-res ICO)');
 }
 
 function testLyrics() {

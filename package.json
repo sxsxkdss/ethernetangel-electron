@@ -1,6 +1,6 @@
 {
   "name": "ethernetangel-desktop",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Cross-platform desktop client for ethernetangel with Discord RPC, tray, synced lyrics, equalizer, visualizer, and Last.fm scrobbling",
   "main": "src/main/index.js",
@@ -41,6 +41,9 @@
     },
     "nsis": {
       "artifactName": "ethernetangel-Setup-${version}.${ext}",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
