@@ -5,20 +5,22 @@
 }
 
 /* ===== Dark Frosted Glass Mode (Windows Acrylic / Linux compositor) ===== */
+/* Only the page backdrop (body) is translucent; cards, topbar, dock and titlebar stay solid dark. */
 html.ea-glass {
   background: transparent !important;
   --bg: rgba(9, 9, 9, var(--ea-glass-a, 0.60));
-  --surface: rgba(5, 5, 5, var(--ea-glass-surface-a, 0.50));
-  --card: rgba(4, 4, 4, var(--ea-glass-card-a, 0.44));
-  --hover: rgba(255, 255, 255, 0.05);
 }
 
 html.ea-glass body {
   background: rgba(9, 9, 9, var(--ea-glass-a, 0.60)) !important;
 }
 
+html.ea-glass ::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
 html.ea-glass .topbar-shell {
-  background: linear-gradient(rgba(9, 9, 9, var(--ea-glass-bar-a, 0.78)) 88%, transparent) !important;
+  background: transparent !important;
 }
 
 html.ea-glass .topbar {
@@ -28,13 +30,13 @@ html.ea-glass .topbar {
 }
 
 html.ea-glass .dock-shell {
-  background: rgba(5, 5, 5, var(--ea-glass-dock-a, 0.72)) !important;
+  background: var(--card) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
 html.ea-glass #ea-desktop-titlebar {
-  background: rgba(5, 5, 5, var(--ea-glass-bar-a, 0.68)) !important;
+  background: #050505 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -49,6 +51,8 @@ body.ea-has-titlebar {
 
 body.ea-has-titlebar .topbar-shell {
   top: var(--ea-tb-h) !important;
+  padding-top: 0 !important;
+  margin-top: 16px !important;
 }
 
 /* Smooth fluid scaling on narrower windows while preserving original desktop proportions */
@@ -109,9 +113,7 @@ body.ea-has-titlebar .topbar-shell {
   justify-content: space-between;
   gap: 8px;
   padding: 0 0 0 12px;
-  background: rgba(5, 5, 5, 0.94);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: #050505;
   border-bottom: 1px solid #1b1b1b;
   color: #8f8f8f;
   font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;

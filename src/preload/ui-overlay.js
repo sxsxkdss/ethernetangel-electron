@@ -137,19 +137,10 @@ class DesktopOverlayUI {
     if (!root) return;
     const enabled = cfg?.glassBackground !== false;
     root.classList.toggle('ea-glass', enabled);
-    const pct = overrideOpacity !== null
-      ? Number(overrideOpacity)
-      : (Number.isFinite(Number(cfg?.glassOpacity)) ? Number(cfg.glassOpacity) : 60);
-    const clamped = Math.max(15, Math.min(92, pct)) / 100;
-    const surface = Math.max(0.22, clamped - 0.10);
-    const card = Math.max(0.18, clamped - 0.16);
-    const dock = Math.min(0.92, clamped + 0.12);
-    const bar = Math.min(0.88, clamped + 0.08);
-    root.style.setProperty('--ea-glass-a', clamped.toFixed(2));
-    root.style.setProperty('--ea-glass-surface-a', surface.toFixed(2));
-    root.style.setProperty('--ea-glass-card-a', card.toFixed(2));
-    root.style.setProperty('--ea-glass-dock-a', dock.toFixed(2));
-    root.style.setProperty('--ea-glass-bar-a', bar.toFixed(2));
+    const raw = overrideOpacity !== null ? Number(overrideOpacity) : Number(cfg?.glassOpacity);
+    const pct = Number.isFinite(raw) ? raw : 60;
+    const alpha = Math.max(0, Math.min(95, pct)) / 100;
+    root.style.setProperty('--ea-glass-a', alpha.toFixed(2));
   }
 
   _mountTitlebar() {
@@ -628,10 +619,11 @@ class DesktopOverlayUI {
     const chkAutostart = el('input', { type: 'checkbox' });
     const chkCustomTb = el('input', { type: 'checkbox' });
     const chkGlassBg = el('input', { type: 'checkbox' });
-    const glassOpacitySlider = el('input', { type: 'range', min: 15, max: 92, step: 1 });
+    const glassOpacitySlider = el('input', { type: 'range', min: 0, max: 95, step: 1 });
     const glassOpacityVal = el('span', { className: 'ea-range-val', text: '60%' });
     glassOpacitySlider.addEventListener('input', () => {
-      const val = Number(glassOpacitySlider.value) || 60;
+      const raw = Number(glassOpacitySlider.value);
+      const val = Number.isFinite(raw) ? raw : 60;
       glassOpacityVal.textContent = `${val}%`;
       this._applyGlass({ ...this.config, glassBackground: chkGlassBg.checked }, val);
     });
@@ -791,7 +783,7 @@ class DesktopOverlayUI {
         autoLaunch: chkAutostart.checked,
         customTitlebar: chkCustomTb.checked,
         glassBackground: chkGlassBg.checked,
-        glassOpacity: Number(glassOpacitySlider.value) || 60,
+        glassOpacity: Number.isFinite(Number(glassOpacitySlider.value)) ? Number(glassOpacitySlider.value) : 60,
         discordRpc: {
           enabled: chkRpcEnabled.checked,
           clientId: rpcClientIdInput.value.trim(),
