@@ -3,11 +3,10 @@
 const { EQ_LABELS, EQ_PRESETS } = require('./audio-engine');
 const { t } = require('./i18n');
 
-const VIS_MODES = ['off', 'bars', 'wave', 'mirror'];
+const VIS_MODES = ['off', 'bars', 'mirror'];
 const VIS_LABEL_KEYS = {
   off: 'visOff',
   bars: 'visBars',
-  wave: 'visWave',
   mirror: 'visMirror',
 };
 
@@ -268,7 +267,8 @@ class DesktopOverlayUI {
       this.eqBtnEl.classList.toggle('is-active', Boolean(this.config?.equalizer?.enabled));
     }
     if (this.visBtnEl) {
-      const mode = this.config?.visualizer?.mode || 'off';
+      const rawMode = this.config?.visualizer?.mode || 'off';
+      const mode = rawMode === 'wave' ? 'bars' : rawMode;
       this.visBtnEl.classList.toggle('is-active', mode !== 'off');
       const label = t(VIS_LABEL_KEYS[mode] || 'visOff');
       this.visBtnEl.textContent = `[${t('btnVis')}: ${label}]`;
@@ -476,7 +476,6 @@ class DesktopOverlayUI {
     const bandSliders = [];
     const bandDbs = [];
     const presetBtns = {};
-    const visBtns = {};
 
     const saveEq = async (patch) => {
       const nextEq = {
@@ -554,24 +553,7 @@ class DesktopOverlayUI {
       presetRow.appendChild(btn);
     }
 
-    const visRow = el('div', { className: 'ea-row' });
-    VIS_MODES.forEach((mode) => {
-      const btn = el('button', {
-        type: 'button',
-        className: 'ea-ui-btn',
-        text: `[${t(VIS_LABEL_KEYS[mode])}]`,
-        onClick: async () => {
-          this.audio.setVisualizerMode(mode);
-          this.config = await this.ipc.invoke('ea:update-config', { visualizer: { mode } });
-          this._syncTitlebarState();
-          this._syncEqControls();
-        },
-      });
-      visBtns[mode] = btn;
-      visRow.appendChild(btn);
-    });
-
-    this.eqControls = { enableCheck, preampSlider, preampDb, bandSliders, bandDbs, presetBtns, visBtns };
+    this.eqControls = { enableCheck, preampSlider, preampDb, bandSliders, bandDbs, presetBtns };
 
     const modal = el('div', { className: 'ea-modal' }, [
       el('div', { className: 'ea-modal-head' }, [
@@ -598,10 +580,6 @@ class DesktopOverlayUI {
         ]),
         presetRow,
         el('div', { className: 'ea-eq-grid' }, eqCols),
-        el('div', { className: 'ea-sec' }, [
-          el('div', { className: 'ea-sec-title', text: t('eqVisLabel') }),
-          visRow,
-        ]),
       ]),
     ]);
 
@@ -622,7 +600,7 @@ class DesktopOverlayUI {
     if (!this.eqControls) return;
     const eq = this.config?.equalizer || {};
     const bands = Array.isArray(eq.bands) ? eq.bands : EQ_PRESETS.flat;
-    const { enableCheck, preampSlider, preampDb, bandSliders, bandDbs, presetBtns, visBtns } = this.eqControls;
+    const { enableCheck, preampSlider, preampDb, bandSliders, bandDbs, presetBtns } = this.eqControls;
 
     enableCheck.checked = Boolean(eq.enabled);
     const preamp = Number(eq.preamp) || 0;
@@ -635,10 +613,6 @@ class DesktopOverlayUI {
     });
     for (const [name, btn] of Object.entries(presetBtns)) {
       btn.classList.toggle('is-active', eq.preset === name);
-    }
-    const visMode = this.config?.visualizer?.mode || 'off';
-    for (const [mode, btn] of Object.entries(visBtns)) {
-      btn.classList.toggle('is-active', visMode === mode);
     }
   }
 

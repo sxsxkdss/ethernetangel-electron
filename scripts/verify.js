@@ -9,7 +9,7 @@ const ROOT = path.resolve(__dirname, '..');
 const { parseLrc, cleanTrackQuery } = require('../src/main/lyrics');
 const { signParams, getScrobbleThresholdMs } = require('../src/main/lastfm');
 const { buildActivity, formatDiscordText } = require('../src/main/discord-rpc');
-const { DEFAULT_DISCORD_CLIENT_ID, sanitizeConfig, sanitizeServerUrl } = require('../src/main/config');
+const { DEFAULT_CONFIG, DEFAULT_DISCORD_CLIENT_ID, sanitizeConfig, sanitizeServerUrl } = require('../src/main/config');
 
 function collectJsFiles(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -194,7 +194,9 @@ function testConfig() {
   assert.equal(cfg.equalizer.bands[0], 12);
   assert.equal(cfg.equalizer.bands[1], -12);
   assert.equal(cfg.equalizer.bands[2], 3.3);
+  assert.equal(DEFAULT_CONFIG.customTitlebar, true);
   assert.equal(cfg.visualizer.mode, 'off');
+  assert.equal(sanitizeConfig({ visualizer: { mode: 'wave' } }).visualizer.mode, 'bars');
   assert.equal(DEFAULT_DISCORD_CLIENT_ID, '1586761178103947397');
   assert.equal(cfg.discordRpc.clientId, '1586761178103947397');
   console.log('[ok] config sanitization');

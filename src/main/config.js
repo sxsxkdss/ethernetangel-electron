@@ -44,7 +44,7 @@ const DEFAULT_CONFIG = {
     bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   },
   visualizer: {
-    mode: 'off', // 'off' | 'bars' | 'wave' | 'mirror'
+    mode: 'off', // 'off' | 'bars' | 'mirror'
   },
   hotkeys: {
     enabled: true,
@@ -143,8 +143,10 @@ function sanitizeConfig(raw, base = DEFAULT_CONFIG) {
 
   if (raw.visualizer && typeof raw.visualizer === 'object') {
     const mode = raw.visualizer.mode;
-    if (mode === 'off' || mode === 'bars' || mode === 'wave' || mode === 'mirror') {
+    if (mode === 'off' || mode === 'bars' || mode === 'mirror') {
       out.visualizer.mode = mode;
+    } else if (mode === 'wave') {
+      out.visualizer.mode = 'bars';
     }
   }
 

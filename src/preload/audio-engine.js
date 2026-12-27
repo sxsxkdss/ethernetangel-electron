@@ -41,7 +41,6 @@ class DesktopAudioEngine {
     this.canvasCtx = null;
     this.rafId = null;
     this.freqData = null;
-    this.timeData = null;
   }
 
   init(eqConfig, visMode) {
@@ -102,7 +101,6 @@ class DesktopAudioEngine {
     this.filters = filters;
     this.analyser = analyser;
     this.freqData = new Uint8Array(analyser.frequencyBinCount);
-    this.timeData = new Uint8Array(analyser.fftSize);
     return true;
   }
 
@@ -190,7 +188,8 @@ class DesktopAudioEngine {
   }
 
   setVisualizerMode(mode) {
-    if (mode !== 'off' && mode !== 'bars' && mode !== 'wave' && mode !== 'mirror') {
+    if (mode === 'wave') mode = 'bars';
+    if (mode !== 'off' && mode !== 'bars' && mode !== 'mirror') {
       mode = 'off';
     }
     this.visMode = mode;
@@ -244,7 +243,7 @@ class DesktopAudioEngine {
 
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.max(100, window.innerWidth);
-    const h = 44;
+    const h = 52;
     if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
       this.canvas.width = Math.round(w * dpr);
       this.canvas.height = Math.round(h * dpr);
@@ -312,61 +311,77 @@ class DesktopAudioEngine {
     const canvas = this.canvas;
     if (!ctx || !canvas) return;
 
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
+    const rows = 5;
+    const fontSize = Math.round(9.5 * dpr);
+    const cellH = (h - 4 * dpr) / rows;
+    const cellW = Math.max(Math.round(7.5 * dpr), Math.round(fontSize * 0.78));
+    const totalCols = Math.max(12, Math.floor(w / cellW));
+    const startX = Math.floor((w - totalCols * cellW) / 2);
+
+    ctx.font = `${fontSize}px ui-monospace, "Cascadia Mono", "Consolas", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const drawAsciiCol = (colIdx, levelFloat) => {
+      const x = startX + colIdx * cellW + cellW / 2;
+      const lit = Math.max(0, Math.min(rows, Math.round(levelFloat * rows)));
+      if (lit === 0) {
+        const y = h - 2 * dpr - cellH * 0.5;
+        ctx.fillStyle = 'rgba(92, 92, 92, 0.30)';
+        ctx.fillText('.', x, y);
+        return;
+      }
+      for (let r = 0; r < lit; r++) {
+        const y = h - 2 * dpr - (r + 0.5) * cellH;
+        const isTop = r === lit - 1;
+        let glyph = '#';
+        if (isTop) {
+          glyph = lit === rows ? '^' : (lit >= 3 ? '.' : ':');
+        } else if (r >= rows - 2) {
+          glyph = ':';
+        } else if (r >= 1) {
+          glyph = '=';
+        }
+        const ratio = (r + 1) / rows;
+        const alpha = 0.35 + ratio * 0.62;
+        ctx.fillStyle = isTop || ratio >= 0.8
+          ? `rgba(232, 232, 232, ${alpha.toFixed(2)})`
+          : `rgba(148, 148, 148, ${alpha.toFixed(2)})`;
+        ctx.fillText(glyph, x, y);
+      }
+    };
+
     if (idle) {
-      ctx.fillStyle = 'rgba(92, 92, 92, 0.35)';
-      ctx.fillRect(0, h - 1, w, 1);
+      for (let c = 0; c < totalCols; c++) {
+        drawAsciiCol(c, 0);
+      }
       return;
     }
 
+    this.analyser.getByteFrequencyData(this.freqData);
+    // Focus on musical spectrum (skip ultra-high empty bins)
+    const usableBins = Math.max(16, Math.floor(this.freqData.length * 0.72));
+
     if (this.visMode === 'bars') {
-      this.analyser.getByteFrequencyData(this.freqData);
-      const bins = Math.min(72, this.freqData.length);
-      const gap = Math.max(2, Math.floor(w / (bins * 6)));
-      const barW = Math.max(2, (w - gap * (bins - 1)) / bins);
-      for (let i = 0; i < bins; i++) {
-        const val = this.freqData[i] / 255;
-        const barH = Math.max(1, Math.round(val * (h - 4)));
-        const alpha = 0.25 + val * 0.72;
-        ctx.fillStyle = val > 0.65
-          ? `rgba(222, 222, 222, ${alpha.toFixed(2)})`
-          : `rgba(120, 120, 120, ${alpha.toFixed(2)})`;
-        const x = i * (barW + gap);
-        ctx.fillRect(Math.round(x), h - barH, Math.round(barW), barH);
+      for (let c = 0; c < totalCols; c++) {
+        const binIdx = Math.min(usableBins - 1, Math.floor((c / totalCols) * usableBins));
+        const val = this.freqData[binIdx] / 255;
+        drawAsciiCol(c, Math.pow(val, 0.9));
       }
     } else if (this.visMode === 'mirror') {
-      this.analyser.getByteFrequencyData(this.freqData);
-      const halfBins = 44;
-      const midX = w / 2;
-      const gap = Math.max(2, Math.floor(w / (halfBins * 10)));
-      const barW = Math.max(2, (midX - gap * halfBins) / halfBins);
-      for (let i = 0; i < halfBins; i++) {
-        const val = this.freqData[i] / 255;
-        const barH = Math.max(1, Math.round(val * (h - 6)));
-        ctx.fillStyle = val > 0.6
-          ? `rgba(222, 222, 222, ${(0.3 + val * 0.65).toFixed(2)})`
-          : `rgba(92, 92, 92, ${(0.3 + val * 0.6).toFixed(2)})`;
-        const offset = i * (barW + gap);
-        ctx.fillRect(Math.round(midX + offset), h - barH, Math.round(barW), barH);
-        ctx.fillRect(Math.round(midX - offset - barW), h - barH, Math.round(barW), barH);
+      const half = Math.floor(totalCols / 2);
+      for (let i = 0; i < half; i++) {
+        const binIdx = Math.min(usableBins - 1, Math.floor((i / Math.max(1, half)) * usableBins));
+        const val = this.freqData[binIdx] / 255;
+        const lvl = Math.pow(val, 0.9);
+        drawAsciiCol(half + i, lvl);
+        drawAsciiCol(half - 1 - i, lvl);
       }
-    } else if (this.visMode === 'wave') {
-      this.analyser.getByteTimeDomainData(this.timeData);
-      ctx.beginPath();
-      ctx.strokeStyle = 'rgba(222, 222, 222, 0.85)';
-      ctx.lineWidth = Math.max(1, Math.round(w / 800));
-      const slice = w / this.timeData.length;
-      for (let i = 0; i < this.timeData.length; i++) {
-        const v = (this.timeData[i] - 128) / 128;
-        const x = i * slice;
-        const y = h / 2 + v * (h * 0.44);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
     }
   }
 }

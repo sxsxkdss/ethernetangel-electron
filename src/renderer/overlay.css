@@ -190,7 +190,7 @@ body.ea-has-titlebar .topbar-shell {
   position: fixed;
   left: 0;
   right: 0;
-  height: 44px;
+  height: 52px;
   z-index: 35;
   pointer-events: none;
   opacity: 0.9;
@@ -542,12 +542,13 @@ body.ea-has-titlebar #ea-lyrics-drawer {
 
 .ea-eq-grid {
   display: grid;
-  grid-template-columns: repeat(11, 1fr);
-  gap: 6px;
-  padding: 10px 6px;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 4px;
+  padding: 12px 8px;
   background: #040404;
   border: 1px solid #1d1d1d;
   align-items: center;
+  overflow: hidden;
 }
 
 .ea-eq-col {
@@ -555,17 +556,20 @@ body.ea-has-titlebar #ea-lyrics-drawer {
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .ea-eq-db {
   font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
   font-size: 10px;
   color: #b5b5b5;
-  min-width: 30px;
   text-align: center;
+  white-space: nowrap;
 }
 
 .ea-eq-slider-wrap {
+  position: relative;
+  width: 24px;
   height: 140px;
   display: flex;
   align-items: center;
@@ -573,9 +577,13 @@ body.ea-has-titlebar #ea-lyrics-drawer {
 }
 
 .ea-eq-slider {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   width: 130px;
   height: 4px;
-  transform: rotate(-90deg);
+  margin: 0;
+  transform: translate(-50%, -50%) rotate(-90deg);
   appearance: none;
   -webkit-appearance: none;
   background: #2b2b2b;
@@ -607,8 +615,12 @@ body.ea-has-titlebar #ea-lyrics-drawer {
     grid-template-columns: 1fr;
   }
   .ea-eq-grid {
-    overflow-x: auto;
-    grid-template-columns: repeat(11, minmax(38px, 1fr));
+    gap: 2px;
+    padding: 10px 4px;
+  }
+  .ea-eq-db,
+  .ea-eq-freq {
+    font-size: 9px;
   }
   .ea-tb-btn-label {
     display: none;
