@@ -3,13 +3,6 @@
 const { EQ_LABELS, EQ_PRESETS } = require('./audio-engine');
 const { t } = require('./i18n');
 
-const VIS_MODES = ['off', 'bars', 'mirror'];
-const VIS_LABEL_KEYS = {
-  off: 'visOff',
-  bars: 'visBars',
-  mirror: 'visMirror',
-};
-
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -41,7 +34,6 @@ class DesktopOverlayUI {
     this.config = initialConfig;
 
     this.titlebarEl = null;
-    this.visBtnEl = null;
     this.rpcDotEl = null;
     this.maxBtnEl = null;
 
@@ -85,7 +77,6 @@ class DesktopOverlayUI {
       this.config = next;
       this._applyGlass(next);
       this.audio.applyEqConfig(next.equalizer);
-      this.audio.setVisualizerMode(next.visualizer?.mode || 'off');
       this._syncTitlebarState();
       this._syncEqControls();
     });
@@ -180,12 +171,6 @@ class DesktopOverlayUI {
       onClick: () => this.openEq(),
     }, [`[${t('btnEq')}]`]);
 
-    this.visBtnEl = el('button', {
-      type: 'button',
-      className: 'ea-tb-btn',
-      onClick: () => this._cycleVisualizer(),
-    });
-
     const settingsLabel = isCustom ? t('btnSettings') : t('settingsTitle');
     const settingsBtn = el('button', {
       type: 'button',
@@ -210,7 +195,6 @@ class DesktopOverlayUI {
       el('div', { className: 'ea-tb-tools ea-tb-nodrag' }, [
         this.lyricsBtnEl,
         this.eqBtnEl,
-        this.visBtnEl,
         settingsBtn,
       ]),
     ];
@@ -288,25 +272,9 @@ class DesktopOverlayUI {
     if (this.eqBtnEl) {
       this.eqBtnEl.classList.toggle('is-active', Boolean(this.config?.equalizer?.enabled));
     }
-    if (this.visBtnEl) {
-      const rawMode = this.config?.visualizer?.mode || 'off';
-      const mode = rawMode === 'wave' ? 'bars' : rawMode;
-      this.visBtnEl.classList.toggle('is-active', mode !== 'off');
-      const label = t(VIS_LABEL_KEYS[mode] || 'visOff');
-      this.visBtnEl.textContent = `[${t('btnVis')}: ${label}]`;
-    }
     if (this.lyricsBtnEl && this.lyricsDrawerEl) {
       this.lyricsBtnEl.classList.toggle('is-active', !this.lyricsDrawerEl.hidden);
     }
-  }
-
-  async _cycleVisualizer() {
-    const cur = this.config?.visualizer?.mode || 'off';
-    const next = VIS_MODES[(VIS_MODES.indexOf(cur) + 1) % VIS_MODES.length];
-    this.audio.setVisualizerMode(next);
-    this.config = await this.ipc.invoke('ea:update-config', { visualizer: { mode: next } });
-    this._syncTitlebarState();
-    this._syncEqControls();
   }
 
   /* ===== Synced Lyrics Drawer ===== */

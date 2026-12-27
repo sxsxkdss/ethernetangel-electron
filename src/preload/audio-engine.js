@@ -23,11 +23,9 @@ class DesktopAudioEngine {
     this.ctx = null;
     this.preampNode = null;
     this.filters = [];
-    this.analyser = null;
     this.connectedElements = new WeakSet();
     this.observedElements = new WeakSet();
     this.observer = null;
-    this.dockObserver = null;
 
     this.eqConfig = {
       enabled: false,
@@ -35,22 +33,11 @@ class DesktopAudioEngine {
       preamp: 0,
       bands: EQ_PRESETS.flat.slice(),
     };
-    this.visMode = 'off';
-
-    this.visWrap = null;
-    this.canvas = null;
-    this.canvasCtx = null;
-    this.rafId = null;
-    this.freqData = null;
-    this.lastDrawAt = 0;
-    this.prevLevels = [];
   }
 
-  init(eqConfig, visMode) {
+  init(eqConfig) {
     if (eqConfig) this.eqConfig = { ...this.eqConfig, ...eqConfig };
-    if (visMode) this.visMode = visMode;
 
-    this._ensureCanvas();
     this._scanAudioElements();
     this._observeDom();
 
@@ -59,12 +46,10 @@ class DesktopAudioEngine {
       this._connectAllAudio();
       this.applyEqConfig(this.eqConfig);
     }
-
-    this._syncVisualizerLoop();
   }
 
   _shouldAttachGraph() {
-    return Boolean(this.eqConfig?.enabled) || this.visMode !== 'off';
+    return Boolean(this.eqConfig?.enabled);
   }
 
   _ensureGraph() {
@@ -87,23 +72,16 @@ class DesktopAudioEngine {
       return f;
     });
 
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 512;
-    analyser.smoothingTimeConstant = 0.72;
-
     let node = preamp;
     for (const f of filters) {
       node.connect(f);
       node = f;
     }
-    node.connect(analyser);
-    analyser.connect(ctx.destination);
+    node.connect(ctx.destination);
 
     this.ctx = ctx;
     this.preampNode = preamp;
     this.filters = filters;
-    this.analyser = analyser;
-    this.freqData = new Uint8Array(analyser.frequencyBinCount);
     return true;
   }
 
@@ -136,10 +114,7 @@ class DesktopAudioEngine {
         this._connectAudioElement(el);
         this.applyEqConfig(this.eqConfig);
       }
-      this._syncVisualizerLoop();
     });
-    el.addEventListener('pause', () => this._syncVisualizerLoop());
-    el.addEventListener('ended', () => this._syncVisualizerLoop());
 
     if (this._shouldAttachGraph() && this.ctx) {
       this._connectAudioElement(el);
@@ -154,11 +129,18 @@ class DesktopAudioEngine {
     if (this.observer) return;
     this.observer = new MutationObserver(() => {
       this._scanAudioElements();
-      this._positionCanvas();
     });
     if (document.body) {
       this.observer.observe(document.body, { childList: true, subtree: true });
     }
+  }
+
+  _anyPlaying() {
+    const audios = document.querySelectorAll('audio');
+    for (const a of audios) {
+      if (!a.paused && !a.ended && a.readyState > 1) return true;
+    }
+    return false;
   }
 
   applyEqConfig(eqConfig) {
@@ -188,225 +170,6 @@ class DesktopAudioEngine {
       const gain = this.eqConfig.enabled ? (Number(this.eqConfig.bands[idx]) || 0) : 0;
       filter.gain.setTargetAtTime(gain, now, 0.02);
     });
-  }
-
-  setVisualizerMode(mode) {
-    if (mode === 'wave') mode = 'bars';
-    if (mode !== 'off' && mode !== 'bars' && mode !== 'mirror') {
-      mode = 'off';
-    }
-    this.visMode = mode;
-    if (mode !== 'off') {
-      if (this._ensureGraph()) {
-        this._connectAllAudio();
-        if (this.ctx.state === 'suspended' && this._anyPlaying()) {
-          this.ctx.resume().catch(() => {});
-        }
-      }
-    }
-    this._positionCanvas();
-    this._syncVisualizerLoop();
-  }
-
-  _ensureCanvas() {
-    const dockShell = document.querySelector('.dock-shell');
-    if (this.visWrap && this.visWrap.isConnected && this.canvas && this.canvas.isConnected) {
-      return this.canvas;
-    }
-
-    let wrap = document.getElementById('ea-vis-wrap');
-    let canvas = document.getElementById('ea-desktop-visualizer');
-    if (!wrap) {
-      wrap = document.createElement('div');
-      wrap.id = 'ea-vis-wrap';
-      wrap.hidden = true;
-      wrap.setAttribute('aria-hidden', 'true');
-    }
-    if (!canvas) {
-      canvas = document.createElement('canvas');
-      canvas.id = 'ea-desktop-visualizer';
-      canvas.setAttribute('aria-hidden', 'true');
-    }
-    if (canvas.parentElement !== wrap) {
-      wrap.appendChild(canvas);
-    }
-
-    if (dockShell && wrap.parentElement !== dockShell) {
-      dockShell.prepend(wrap);
-    }
-
-    this.visWrap = wrap;
-    this.canvas = canvas;
-    this.canvasCtx = canvas.getContext('2d');
-
-    if (!this._resizeBound) {
-      this._resizeBound = true;
-      window.addEventListener('resize', () => this._positionCanvas());
-    }
-    this._positionCanvas();
-    return canvas;
-  }
-
-  _positionCanvas() {
-    const dockShell = document.querySelector('.dock-shell');
-    if (!dockShell) {
-      if (this.visWrap) this.visWrap.hidden = true;
-      return;
-    }
-    if (!this.visWrap || this.visWrap.parentElement !== dockShell) {
-      this._ensureCanvas();
-    }
-    if (!this.canvas || !this.visWrap) return;
-
-    if (!this.dockObserver && typeof ResizeObserver !== 'undefined') {
-      this.dockObserver = new ResizeObserver(() => this._positionCanvas());
-      this.dockObserver.observe(dockShell);
-    }
-
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const box = this.canvas.getBoundingClientRect();
-    const cssW = Math.max(160, Math.round(box.width || Math.min(1058, window.innerWidth - 64)));
-    const cssH = 18;
-    const targetW = Math.round(cssW * dpr);
-    const targetH = Math.round(cssH * dpr);
-    if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
-      this.canvas.width = targetW;
-      this.canvas.height = targetH;
-      this.canvas.style.height = `${cssH}px`;
-    }
-  }
-
-  _anyPlaying() {
-    const audios = document.querySelectorAll('audio');
-    for (const a of audios) {
-      if (!a.paused && !a.ended && a.readyState > 1) return true;
-    }
-    return false;
-  }
-
-  _syncVisualizerLoop() {
-    this._ensureCanvas();
-    if (!this.canvas || !this.visWrap) return;
-    const dock = document.querySelector('.dock-shell');
-    const shouldShow = this.visMode !== 'off' && Boolean(dock) && !document.hidden;
-    this.visWrap.hidden = !shouldShow;
-
-    if (!shouldShow || !this.analyser) {
-      if (this.rafId !== null) {
-        cancelAnimationFrame(this.rafId);
-        this.rafId = null;
-      }
-      if (this.canvasCtx && this.canvas && !shouldShow) {
-        this.canvasCtx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-      }
-      return;
-    }
-
-    this._positionCanvas();
-
-    if (!this._anyPlaying()) {
-      this._drawFrame(true);
-      if (this.rafId !== null) {
-        cancelAnimationFrame(this.rafId);
-        this.rafId = null;
-      }
-      return;
-    }
-
-    if (this.rafId !== null) return;
-    const tick = (now) => {
-      if (this.visMode === 'off' || document.hidden || !this.analyser) {
-        this.rafId = null;
-        return;
-      }
-      if (!this._anyPlaying()) {
-        this._drawFrame(true);
-        this.rafId = null;
-        return;
-      }
-      if (now - this.lastDrawAt >= 33) {
-        this.lastDrawAt = now;
-        this._drawFrame(false);
-      }
-      this.rafId = requestAnimationFrame(tick);
-    };
-    this.rafId = requestAnimationFrame(tick);
-  }
-
-  _drawFrame(idle) {
-    const ctx = this.canvasCtx;
-    const canvas = this.canvas;
-    if (!ctx || !canvas) return;
-
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-
-    const pitch = Math.round(5 * dpr);
-    const totalCols = Math.max(32, Math.min(180, Math.floor(w / pitch)));
-    const stride = w / totalCols;
-    const barW = Math.max(1.5 * dpr, Math.floor(stride * 0.46));
-
-    if (this.prevLevels.length !== totalCols) {
-      this.prevLevels = new Array(totalCols).fill(0);
-    }
-
-    const drawStroke = (colIdx, levelFloat) => {
-      const x = Math.round(colIdx * stride + (stride - barW) / 2);
-      const bh = Math.max(1.5 * dpr, Math.round(levelFloat * (h - 2 * dpr)));
-      ctx.fillStyle = levelFloat > 0.62
-        ? '#dedede'
-        : (levelFloat > 0.30 ? '#8f8f8f' : '#4a4a4a');
-      ctx.fillRect(x, h - bh, Math.round(barW), bh);
-    };
-
-    if (idle) {
-      for (let c = 0; c < totalCols; c++) {
-        this.prevLevels[c] = 0;
-        drawStroke(c, 0.06);
-      }
-      return;
-    }
-
-    this.analyser.getByteFrequencyData(this.freqData);
-    const maxBin = Math.max(24, Math.floor(this.freqData.length * 0.78));
-
-    const sampleBand = (idx, count) => {
-      const t0 = idx / Math.max(1, count);
-      const t1 = (idx + 1) / Math.max(1, count);
-      const b0 = Math.max(1, Math.min(maxBin - 1, Math.floor(Math.pow(t0, 1.75) * maxBin)));
-      const b1 = Math.max(b0 + 1, Math.min(maxBin, Math.floor(Math.pow(t1, 1.75) * maxBin)));
-      let sum = 0;
-      let peak = 0;
-      for (let b = b0; b < b1; b++) {
-        const v = this.freqData[b] / 255;
-        sum += v;
-        if (v > peak) peak = v;
-      }
-      const avg = sum / Math.max(1, b1 - b0);
-      const blended = avg * 0.55 + peak * 0.45;
-      const tilt = 1 + 0.85 * t0;
-      return Math.max(0, Math.min(1, Math.pow(blended * tilt, 0.85)));
-    };
-
-    if (this.visMode === 'bars') {
-      for (let c = 0; c < totalCols; c++) {
-        const target = sampleBand(c, totalCols);
-        const cur = Math.max(target, this.prevLevels[c] * 0.8);
-        this.prevLevels[c] = cur;
-        drawStroke(c, cur);
-      }
-    } else if (this.visMode === 'mirror') {
-      const half = Math.floor(totalCols / 2);
-      for (let i = 0; i < half; i++) {
-        const target = sampleBand(i, half);
-        const cur = Math.max(target, this.prevLevels[i] * 0.8);
-        this.prevLevels[i] = cur;
-        drawStroke(half + i, cur);
-        drawStroke(half - 1 - i, cur);
-      }
-    }
   }
 }
 

@@ -14,7 +14,7 @@ let overlayUI = null;
 
 contextBridge.exposeInMainWorld('eaDesktop', {
   isDesktop: true,
-  version: '1.0.8',
+  version: '1.0.9',
   reportPlayback: (data) => tracker.reportFromBridge(data),
   openSettings: () => overlayUI?.openSettings(),
   openLyrics: () => overlayUI?.openLyrics(),
@@ -30,7 +30,7 @@ async function bootstrap() {
     config = {};
   }
 
-  audioEngine.init(config.equalizer, config.visualizer?.mode || 'off');
+  audioEngine.init(config.equalizer);
   tracker.init();
 
   overlayUI = new DesktopOverlayUI({

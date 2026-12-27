@@ -246,25 +246,6 @@ body.ea-has-titlebar .topbar-shell {
   color: #ffffff;
 }
 
-/* ===== Integrated Dock Top Spectrum Strip ===== */
-#ea-vis-wrap {
-  width: 100%;
-  padding: 4px 0 2px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-#ea-vis-wrap[hidden] {
-  display: none !important;
-}
-
-#ea-desktop-visualizer {
-  display: block;
-  width: min(clamp(760px, 86vw, 1240px), calc(100% - clamp(20px, 4vw, 64px)));
-  height: 18px;
-  margin-inline: auto;
-  pointer-events: none;
-}
-
 /* ===== Synced Lyrics Slide-Over Drawer ===== */
 #ea-lyrics-drawer {
   position: fixed;

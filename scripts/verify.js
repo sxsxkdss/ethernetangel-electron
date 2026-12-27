@@ -186,7 +186,6 @@ function testConfig() {
       preamp: 99,
       bands: [20, -20, 3.33, 0],
     },
-    visualizer: { mode: 'invalid' },
   });
   assert.equal(cfg.serverUrl, 'https://example.org');
   assert.equal(cfg.equalizer.preamp, 12);
@@ -199,8 +198,6 @@ function testConfig() {
   assert.equal(DEFAULT_CONFIG.glassOpacity, 60);
   assert.equal(sanitizeConfig({ glassOpacity: 5 }).glassOpacity, 15);
   assert.equal(sanitizeConfig({ glassOpacity: 120 }).glassOpacity, 92);
-  assert.equal(cfg.visualizer.mode, 'off');
-  assert.equal(sanitizeConfig({ visualizer: { mode: 'wave' } }).visualizer.mode, 'bars');
   assert.equal(DEFAULT_DISCORD_CLIENT_ID, '1586761178103947397');
   assert.equal(cfg.discordRpc.clientId, '1586761178103947397');
   console.log('[ok] config sanitization');

@@ -45,9 +45,6 @@ const DEFAULT_CONFIG = {
     preamp: 0,
     bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   },
-  visualizer: {
-    mode: 'off', // 'off' | 'bars' | 'mirror'
-  },
   hotkeys: {
     enabled: true,
     playPause: 'CommandOrControl+Alt+Space',
@@ -144,15 +141,6 @@ function sanitizeConfig(raw, base = DEFAULT_CONFIG) {
         bands.push(Math.round(clamp(eq.bands[i], -12, 12, 0) * 10) / 10);
       }
       out.equalizer.bands = bands;
-    }
-  }
-
-  if (raw.visualizer && typeof raw.visualizer === 'object') {
-    const mode = raw.visualizer.mode;
-    if (mode === 'off' || mode === 'bars' || mode === 'mirror') {
-      out.visualizer.mode = mode;
-    } else if (mode === 'wave') {
-      out.visualizer.mode = 'bars';
     }
   }
 

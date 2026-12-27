@@ -4,11 +4,7 @@ const DICT = {
   ru: {
     btnLyrics: 'Текст',
     btnEq: 'EQ',
-    btnVis: 'Визуал',
     btnSettings: 'Настройки',
-    visOff: 'Выкл',
-    visBars: 'Столбцы',
-    visMirror: 'Зеркало',
     lyricsTitle: 'Текст песни',
     lyricsLoading: 'Поиск текста на LRCLIB…',
     lyricsNotFound: 'Текст для этого трека не найден.',
@@ -78,11 +74,7 @@ const DICT = {
   en: {
     btnLyrics: 'Lyrics',
     btnEq: 'EQ',
-    btnVis: 'Visual',
     btnSettings: 'Settings',
-    visOff: 'Off',
-    visBars: 'Bars',
-    visMirror: 'Mirror',
     lyricsTitle: 'Lyrics',
     lyricsLoading: 'Searching LRCLIB…',
     lyricsNotFound: 'No lyrics found for this track.',
