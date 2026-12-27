@@ -37,20 +37,24 @@
         "nsis",
         "portable"
       ],
-      "icon": "assets/icon.ico",
-      "signAndEditExecutable": false
+      "icon": "assets/icon.ico"
     },
     "nsis": {
+      "artifactName": "ethernetangel-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
+    },
+    "portable": {
+      "artifactName": "ethernetangel-Portable-${version}.${ext}"
     },
     "linux": {
       "target": [
         "AppImage",
         "deb"
       ],
+      "artifactName": "ethernetangel-${version}.${ext}",
       "icon": "assets/icon.png",
       "category": "AudioVideo;Audio;Music;Player;",
       "desktop": {

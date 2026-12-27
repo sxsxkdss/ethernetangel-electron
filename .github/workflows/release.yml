@@ -1,0 +1,101 @@
+name: Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (defaults to v<package.json version>)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/verify.js
+      - run: npm run build:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win-builds
+          path: dist/*.exe
+          if-no-files-found: error
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/verify.js
+      - run: npm run build:linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-builds
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+          if-no-files-found: error
+
+  release:
+    needs: [build-win, build-linux]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: List release assets
+        run: ls -lh release-assets
+      - name: Publish GitHub Release
+        shell: bash
+        run: |
+          TAG="${{ inputs.tag || '' }}"
+          if [ -z "$TAG" ]; then
+            if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+              TAG="${{ github.ref_name }}"
+            else
+              TAG="v$(node -p "require('./package.json').version")"
+            fi
+          fi
+          echo "Publishing release for tag: $TAG"
+          NOTES="$(cat <<'EOF'
+          Десктопный клиент **ethernetangel** для Windows и Linux.
+
+          ### Файлы
+          - **Windows (установщик):** `ethernetangel-Setup-*.exe`
+          - **Windows (portable):** `ethernetangel-Portable-*.exe`
+          - **Linux (AppImage):** `ethernetangel-*.AppImage`
+          - **Linux (Debian/Ubuntu):** `ethernetangel-*.deb`
+
+          ### Возможности
+          - Системный трей и автозапуск с ОС
+          - Discord Rich Presence (Listening, прогресс-бар, обложка, кнопка перехода)
+          - Синхронизированные тексты песен (LRCLIB)
+          - 10-полосный эквалайзер и монохромный визуализатор
+          - Last.fm скроблинг
+          - Глобальные горячие клавиши и кастомный монохромный titlebar
+          EOF
+          )"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* --title "ethernetangel Desktop $TAG" --notes "$NOTES"
+          fi
