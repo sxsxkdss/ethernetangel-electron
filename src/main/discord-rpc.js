@@ -38,12 +38,20 @@ function buildActivity(playback, rpcConfig = {}, serverUrl = 'https://ethernetan
   if (!playback || !playback.title) return null;
 
   const srcLabel = sourceBadgeLabel(playback.source);
-  const albumText = playback.album ? String(playback.album).trim() : 'ethernetangel';
+  const titleText = String(playback.title || '').trim();
+  const artistText = String(playback.artist || '').trim();
+  const hasRealArtist = Boolean(artistText && artistText.toLowerCase() !== 'ethernetangel');
+  const albumRaw = String(playback.album || '').trim();
+  const albumText = albumRaw || 'ethernetangel';
+  const detailsText = hasRealArtist ? `${titleText} — ${artistText}` : titleText;
+  const stateText = `${albumText} [${srcLabel}]`;
+
   const activity = {
     type: 2, // ActivityType.Listening
-    details: formatDiscordText(playback.title, 'ethernetangel'),
-    state: formatDiscordText(playback.artist || 'ethernetangel', 'ethernetangel'),
-    largeImageText: formatDiscordText(`${albumText} [${srcLabel}]`, 'ethernetangel'),
+    statusDisplayType: 2, // StatusDisplayType.DETAILS — shows track & artist in Discord mini RPC
+    details: formatDiscordText(detailsText, 'ethernetangel'),
+    state: formatDiscordText(stateText, `ethernetangel [${srcLabel}]`),
+    largeImageText: formatDiscordText('ethernetangel', 'ethernetangel'),
     smallImageText: playback.playing ? 'Playing' : 'Paused',
     instance: false,
   };

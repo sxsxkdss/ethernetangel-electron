@@ -147,9 +147,10 @@ function testDiscordRpc() {
   );
 
   assert.equal(act.type, 2);
-  assert.equal(act.details, 'X ');
-  assert.equal(act.state, 'Test Artist');
-  assert.equal(act.largeImageText, 'Test Mix [SC]');
+  assert.equal(act.statusDisplayType, 2);
+  assert.equal(act.details, 'X — Test Artist');
+  assert.equal(act.state, 'Test Mix [SC]');
+  assert.equal(act.largeImageText, 'ethernetangel');
   assert.equal(act.largeImageKey, undefined, 'blob: cover must be ignored');
   assert.ok(act.startTimestamp < act.endTimestamp, 'timestamps must be ordered');
   const totalMs = act.endTimestamp - act.startTimestamp;

@@ -4,12 +4,39 @@
   --ea-tb-h: 34px;
 }
 
+body.ea-native-frame {
+  --ea-tb-h: 30px;
+}
+
 body.ea-has-titlebar {
   padding-top: var(--ea-tb-h) !important;
 }
 
 body.ea-has-titlebar .topbar-shell {
   top: var(--ea-tb-h) !important;
+}
+
+#ea-desktop-titlebar.is-native-frame {
+  -webkit-app-region: no-drag;
+  padding: 0 10px 0 8px;
+}
+
+.ea-profile-desktop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #202020;
+}
+
+.ea-profile-desktop-label {
+  font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+  font-size: 11px;
+  color: #8f8f8f;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 /* ===== Custom Monochrome Titlebar ===== */

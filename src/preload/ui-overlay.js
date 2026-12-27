@@ -74,6 +74,7 @@ class DesktopOverlayUI {
     this._mountLyricsDrawer();
     this._mountEqModal();
     this._mountSettingsModal();
+    this._injectProfileDialogLink();
 
     this.tracker.subscribe((snap) => {
       this.currentPlayback = snap;
@@ -102,6 +103,11 @@ class DesktopOverlayUI {
     });
 
     document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+        e.preventDefault();
+        this.openSettings();
+        return;
+      }
       if (e.key === 'Escape') {
         if (this.settingsModalEl && !this.settingsModalEl.hidden) this.closeSettings();
         else if (this.eqModalEl && !this.eqModalEl.hidden) this.closeEq();
@@ -135,12 +141,10 @@ class DesktopOverlayUI {
   }
 
   _mountTitlebar() {
-    if (!this.config?.customTitlebar) {
-      document.body?.classList.remove('ea-has-titlebar');
-      return;
-    }
     if (this.titlebarEl) return;
+    const isCustom = this.config?.customTitlebar !== false;
     document.body?.classList.add('ea-has-titlebar');
+    document.body?.classList.toggle('ea-native-frame', !isCustom);
 
     this.rpcDotEl = el('span', { className: 'ea-rpc-dot', title: 'Discord RPC' });
     this.lyricsBtnEl = el('button', {
@@ -161,52 +165,102 @@ class DesktopOverlayUI {
       onClick: () => this._cycleVisualizer(),
     });
 
+    const settingsLabel = isCustom ? t('btnSettings') : t('settingsTitle');
     const settingsBtn = el('button', {
       type: 'button',
       className: 'ea-tb-btn',
+      title: 'Ctrl+,',
       onClick: () => this.openSettings(),
-    }, [el('span', { text: `[${t('btnSettings')}]` }), this.rpcDotEl]);
+    }, [el('span', { text: `[${settingsLabel}]` }), this.rpcDotEl]);
 
-    this.maxBtnEl = el('button', {
-      type: 'button',
-      className: 'ea-tb-winbtn',
-      title: 'Maximize',
-      text: '□',
-      onClick: async () => {
-        const isMax = await this.ipc.invoke('ea:window-maximize');
-        if (this.maxBtnEl) this.maxBtnEl.textContent = isMax ? '❐' : '□';
-      },
-    });
+    const leftChildren = [];
+    if (isCustom) {
+      leftChildren.push(el('span', { className: 'ea-tb-brand', text: 'ethernetangel' }));
+    }
+    leftChildren.push(
+      el('div', { className: 'ea-tb-nodrag' }, [
+        el('button', { type: 'button', className: 'ea-tb-nav', title: 'Back', text: '←', onClick: () => this.ipc.invoke('ea:nav-back') }),
+        el('button', { type: 'button', className: 'ea-tb-nav', title: 'Forward', text: '→', onClick: () => this.ipc.invoke('ea:nav-forward') }),
+        el('button', { type: 'button', className: 'ea-tb-nav', title: 'Reload', text: '↻', onClick: () => this.ipc.invoke('ea:nav-reload') }),
+      ])
+    );
 
-    this.titlebarEl = el('div', { id: 'ea-desktop-titlebar' }, [
-      el('div', { className: 'ea-tb-left' }, [
-        el('span', { className: 'ea-tb-brand', text: 'ethernetangel' }),
-        el('div', { className: 'ea-tb-nodrag' }, [
-          el('button', { type: 'button', className: 'ea-tb-nav', title: 'Back', text: '←', onClick: () => this.ipc.invoke('ea:nav-back') }),
-          el('button', { type: 'button', className: 'ea-tb-nav', title: 'Forward', text: '→', onClick: () => this.ipc.invoke('ea:nav-forward') }),
-          el('button', { type: 'button', className: 'ea-tb-nav', title: 'Reload', text: '↻', onClick: () => this.ipc.invoke('ea:nav-reload') }),
-        ]),
+    const rightChildren = [
+      el('div', { className: 'ea-tb-tools ea-tb-nodrag' }, [
+        this.lyricsBtnEl,
+        this.eqBtnEl,
+        this.visBtnEl,
+        settingsBtn,
       ]),
-      el('div', { className: 'ea-tb-right' }, [
-        el('div', { className: 'ea-tb-tools ea-tb-nodrag' }, [
-          this.lyricsBtnEl,
-          this.eqBtnEl,
-          this.visBtnEl,
-          settingsBtn,
-        ]),
+    ];
+
+    if (isCustom) {
+      this.maxBtnEl = el('button', {
+        type: 'button',
+        className: 'ea-tb-winbtn',
+        title: 'Maximize',
+        text: '□',
+        onClick: async () => {
+          const isMax = await this.ipc.invoke('ea:window-maximize');
+          if (this.maxBtnEl) this.maxBtnEl.textContent = isMax ? '❐' : '□';
+        },
+      });
+      rightChildren.push(
         el('div', { className: 'ea-tb-winbtns ea-tb-nodrag' }, [
           el('button', { type: 'button', className: 'ea-tb-winbtn', title: 'Minimize', text: '—', onClick: () => this.ipc.invoke('ea:window-minimize') }),
           this.maxBtnEl,
           el('button', { type: 'button', className: 'ea-tb-winbtn ea-tb-close', title: 'Close', text: '×', onClick: () => this.ipc.invoke('ea:window-close') }),
-        ]),
-      ]),
+        ])
+      );
+    }
+
+    this.titlebarEl = el('div', {
+      id: 'ea-desktop-titlebar',
+      className: isCustom ? '' : 'is-native-frame',
+    }, [
+      el('div', { className: 'ea-tb-left' }, leftChildren),
+      el('div', { className: 'ea-tb-right' }, rightChildren),
     ]);
 
     document.body?.appendChild(this.titlebarEl);
-    this.ipc.invoke('ea:window-is-maximized').then((isMax) => {
-      if (this.maxBtnEl) this.maxBtnEl.textContent = isMax ? '❐' : '□';
-    }).catch(() => {});
+    if (isCustom) {
+      this.ipc.invoke('ea:window-is-maximized').then((isMax) => {
+        if (this.maxBtnEl) this.maxBtnEl.textContent = isMax ? '❐' : '□';
+      }).catch(() => {});
+    }
     this._syncTitlebarState();
+  }
+
+  _injectProfileDialogLink() {
+    const inject = () => {
+      const dialog = document.getElementById('profile-dialog');
+      const body = dialog?.querySelector('.modal-body');
+      if (!body || body.querySelector('#ea-profile-desktop-row')) return false;
+      const row = el('div', { id: 'ea-profile-desktop-row', className: 'ea-profile-desktop-row' }, [
+        el('span', { className: 'ea-profile-desktop-label', text: 'Desktop' }),
+        el('button', {
+          type: 'button',
+          className: 'ea-ui-btn ea-btn-primary',
+          text: `[${t('settingsTitle')}]`,
+          onClick: () => {
+            try {
+              if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+            } catch {}
+            this.openSettings();
+          },
+        }),
+      ]);
+      body.appendChild(row);
+      return true;
+    };
+
+    if (inject()) return;
+    if (!document.body || typeof MutationObserver === 'undefined') return;
+    const obs = new MutationObserver(() => {
+      if (inject()) obs.disconnect();
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+    setTimeout(() => obs.disconnect(), 10000);
   }
 
   _syncTitlebarState() {
