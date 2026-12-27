@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const EQ_BAND_COUNT = 10;
+const DEFAULT_DISCORD_CLIENT_ID = '1586761178103947397';
 
 const DEFAULT_CONFIG = {
   serverUrl: 'https://ethernetangel.com',
@@ -20,7 +21,7 @@ const DEFAULT_CONFIG = {
   },
   discordRpc: {
     enabled: true,
-    clientId: '',
+    clientId: DEFAULT_DISCORD_CLIENT_ID,
     showTimestamps: true,
     showButton: true,
     clearOnPause: false,
@@ -203,6 +204,7 @@ class ConfigStore {
 
 module.exports = {
   DEFAULT_CONFIG,
+  DEFAULT_DISCORD_CLIENT_ID,
   EQ_BAND_COUNT,
   ConfigStore,
   sanitizeConfig,

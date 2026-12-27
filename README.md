@@ -46,9 +46,7 @@
 Все параметры находятся в кнопке **`[Настройки]`** на верхней панели окна.
 
 ### Discord Rich Presence
-1. Откройте [Discord Developer Portal](https://discord.com/developers/applications) и нажмите **New Application** (например, `ethernetangel`).
-2. Скопируйте **Application ID**.
-3. В приложении откройте `[Настройки]` → **Discord Rich Presence**, вставьте ID в поле **Discord Application Client ID** и нажмите `[Сохранить]`.
+Работает **автоматически** при запущенном десктопном Discord. При желании в `[Настройки]` → **Discord Rich Presence** можно отключить статус, скрывать его на паузе или убрать кнопку/таймер.
 
 ### Last.fm
 1. Создайте API-приложение на [last.fm/api/account/create](https://www.last.fm/api/account/create).

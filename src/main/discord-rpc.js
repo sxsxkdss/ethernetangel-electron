@@ -1,5 +1,7 @@
 'use strict';
 
+const { DEFAULT_DISCORD_CLIENT_ID } = require('./config');
+
 const CLIENT_ID_RE = /^\d{17,20}$/;
 const RECONNECT_MS = 15000;
 
@@ -113,7 +115,7 @@ class DiscordRpcService {
     if (!cfg.enabled) {
       return { state: 'disabled', user: null, error: null };
     }
-    const clientId = String(cfg.clientId || '').trim();
+    const clientId = String(cfg.clientId || '').trim() || DEFAULT_DISCORD_CLIENT_ID;
     if (!CLIENT_ID_RE.test(clientId)) {
       return { state: 'no_client_id', user: null, error: null };
     }
@@ -161,7 +163,7 @@ class DiscordRpcService {
 
   async syncConfig() {
     const cfg = this._cfg();
-    const clientId = String(cfg.clientId || '').trim();
+    const clientId = String(cfg.clientId || '').trim() || DEFAULT_DISCORD_CLIENT_ID;
 
     if (!cfg.enabled || !CLIENT_ID_RE.test(clientId)) {
       await this.destroyClient();

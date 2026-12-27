@@ -611,7 +611,7 @@ class DesktopOverlayUI {
     const chkCustomTb = el('input', { type: 'checkbox' });
 
     const chkRpcEnabled = el('input', { type: 'checkbox' });
-    const rpcClientIdInput = el('input', { type: 'text', className: 'ea-input', placeholder: '123456789012345678' });
+    const rpcClientIdInput = el('input', { type: 'text', className: 'ea-input', placeholder: t('rpcDefaultPlaceholder') });
     const chkRpcTs = el('input', { type: 'checkbox' });
     const chkRpcBtn = el('input', { type: 'checkbox' });
     const chkRpcClear = el('input', { type: 'checkbox' });
@@ -687,7 +687,7 @@ class DesktopOverlayUI {
 
       const d = c.discordRpc || {};
       chkRpcEnabled.checked = d.enabled !== false;
-      rpcClientIdInput.value = d.clientId || '';
+      rpcClientIdInput.value = (d.clientId && d.clientId !== '1586761178103947397') ? d.clientId : '';
       chkRpcTs.checked = d.showTimestamps !== false;
       chkRpcBtn.checked = d.showButton !== false;
       chkRpcClear.checked = Boolean(d.clearOnPause);
@@ -817,21 +817,13 @@ class DesktopOverlayUI {
         el('div', { className: 'ea-sec' }, [
           el('div', { className: 'ea-sec-title' }, [el('span', { text: t('secRpc') }), rpcStatusPill]),
           el('label', { className: 'ea-check' }, [chkRpcEnabled, el('span', { text: t('optRpcEnable') })]),
-          el('label', { className: 'ea-field' }, [
-            el('span', { className: 'ea-field-label' }, [
-              el('span', { text: t('rpcClientId') }),
-              el('button', {
-                type: 'button',
-                className: 'ea-ui-btn',
-                text: t('rpcPortal'),
-                onClick: () => this.ipc.invoke('ea:open-external', 'https://discord.com/developers/applications'),
-              }),
-            ]),
-            rpcClientIdInput,
-          ]),
           el('label', { className: 'ea-check' }, [chkRpcTs, el('span', { text: t('optRpcTimestamps') })]),
           el('label', { className: 'ea-check' }, [chkRpcBtn, el('span', { text: t('optRpcButton') })]),
           el('label', { className: 'ea-check' }, [chkRpcClear, el('span', { text: t('optRpcClearPause') })]),
+          el('label', { className: 'ea-field' }, [
+            el('span', { className: 'ea-field-label', text: t('rpcClientId') }),
+            rpcClientIdInput,
+          ]),
         ]),
 
         el('div', { className: 'ea-sec' }, [
