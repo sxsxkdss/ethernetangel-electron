@@ -148,12 +148,12 @@ class DesktopOverlayUI {
     root.classList.toggle('ea-glass', enabled);
     const pct = overrideOpacity !== null
       ? Number(overrideOpacity)
-      : (Number.isFinite(Number(cfg?.glassOpacity)) ? Number(cfg.glassOpacity) : 78);
-    const clamped = Math.max(55, Math.min(95, pct)) / 100;
-    const surface = Math.max(0.35, clamped - 0.16);
-    const card = Math.max(0.32, clamped - 0.22);
-    const dock = Math.min(0.95, clamped + 0.04);
-    const bar = Math.max(0.45, clamped - 0.1);
+      : (Number.isFinite(Number(cfg?.glassOpacity)) ? Number(cfg.glassOpacity) : 60);
+    const clamped = Math.max(15, Math.min(92, pct)) / 100;
+    const surface = Math.max(0.22, clamped - 0.10);
+    const card = Math.max(0.18, clamped - 0.16);
+    const dock = Math.min(0.92, clamped + 0.12);
+    const bar = Math.min(0.88, clamped + 0.08);
     root.style.setProperty('--ea-glass-a', clamped.toFixed(2));
     root.style.setProperty('--ea-glass-surface-a', surface.toFixed(2));
     root.style.setProperty('--ea-glass-card-a', card.toFixed(2));
@@ -660,10 +660,10 @@ class DesktopOverlayUI {
     const chkAutostart = el('input', { type: 'checkbox' });
     const chkCustomTb = el('input', { type: 'checkbox' });
     const chkGlassBg = el('input', { type: 'checkbox' });
-    const glassOpacitySlider = el('input', { type: 'range', min: 55, max: 95, step: 1 });
-    const glassOpacityVal = el('span', { className: 'ea-range-val', text: '78%' });
+    const glassOpacitySlider = el('input', { type: 'range', min: 15, max: 92, step: 1 });
+    const glassOpacityVal = el('span', { className: 'ea-range-val', text: '60%' });
     glassOpacitySlider.addEventListener('input', () => {
-      const val = Number(glassOpacitySlider.value) || 78;
+      const val = Number(glassOpacitySlider.value) || 60;
       glassOpacityVal.textContent = `${val}%`;
       this._applyGlass({ ...this.config, glassBackground: chkGlassBg.checked }, val);
     });
@@ -746,7 +746,7 @@ class DesktopOverlayUI {
       chkAutostart.checked = Boolean(c.autoLaunch);
       chkCustomTb.checked = c.customTitlebar !== false;
       chkGlassBg.checked = c.glassBackground !== false;
-      const gPct = Number.isFinite(Number(c.glassOpacity)) ? Number(c.glassOpacity) : 78;
+      const gPct = Number.isFinite(Number(c.glassOpacity)) ? Number(c.glassOpacity) : 60;
       glassOpacitySlider.value = String(gPct);
       glassOpacityVal.textContent = `${gPct}%`;
       glassOpacitySlider.disabled = !chkGlassBg.checked;
@@ -823,7 +823,7 @@ class DesktopOverlayUI {
         autoLaunch: chkAutostart.checked,
         customTitlebar: chkCustomTb.checked,
         glassBackground: chkGlassBg.checked,
-        glassOpacity: Number(glassOpacitySlider.value) || 78,
+        glassOpacity: Number(glassOpacitySlider.value) || 60,
         discordRpc: {
           enabled: chkRpcEnabled.checked,
           clientId: rpcClientIdInput.value.trim(),

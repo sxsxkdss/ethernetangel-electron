@@ -196,9 +196,9 @@ function testConfig() {
   assert.equal(cfg.equalizer.bands[2], 3.3);
   assert.equal(DEFAULT_CONFIG.customTitlebar, true);
   assert.equal(DEFAULT_CONFIG.glassBackground, true);
-  assert.equal(DEFAULT_CONFIG.glassOpacity, 78);
-  assert.equal(sanitizeConfig({ glassOpacity: 10 }).glassOpacity, 55);
-  assert.equal(sanitizeConfig({ glassOpacity: 120 }).glassOpacity, 95);
+  assert.equal(DEFAULT_CONFIG.glassOpacity, 60);
+  assert.equal(sanitizeConfig({ glassOpacity: 5 }).glassOpacity, 15);
+  assert.equal(sanitizeConfig({ glassOpacity: 120 }).glassOpacity, 92);
   assert.equal(cfg.visualizer.mode, 'off');
   assert.equal(sanitizeConfig({ visualizer: { mode: 'wave' } }).visualizer.mode, 'bars');
   assert.equal(DEFAULT_DISCORD_CLIENT_ID, '1586761178103947397');

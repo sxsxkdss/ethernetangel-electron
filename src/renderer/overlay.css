@@ -31,18 +31,18 @@ html {
 /* ===== Dark Frosted Glass Mode (Windows Acrylic / Linux compositor) ===== */
 html.ea-glass {
   background: transparent !important;
-  --bg: rgba(9, 9, 9, var(--ea-glass-a, 0.78));
-  --surface: rgba(5, 5, 5, var(--ea-glass-surface-a, 0.62));
-  --card: rgba(4, 4, 4, var(--ea-glass-card-a, 0.56));
-  --hover: rgba(255, 255, 255, 0.045);
+  --bg: rgba(9, 9, 9, var(--ea-glass-a, 0.60));
+  --surface: rgba(5, 5, 5, var(--ea-glass-surface-a, 0.50));
+  --card: rgba(4, 4, 4, var(--ea-glass-card-a, 0.44));
+  --hover: rgba(255, 255, 255, 0.05);
 }
 
 html.ea-glass body {
-  background: rgba(9, 9, 9, var(--ea-glass-a, 0.78)) !important;
+  background: rgba(9, 9, 9, var(--ea-glass-a, 0.60)) !important;
 }
 
 html.ea-glass .topbar-shell {
-  background: rgba(5, 5, 5, var(--ea-glass-bar-a, 0.78)) !important;
+  background: rgba(5, 5, 5, var(--ea-glass-bar-a, 0.68)) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
@@ -53,13 +53,13 @@ html.ea-glass .topbar {
 }
 
 html.ea-glass .dock-shell {
-  background: rgba(5, 5, 5, var(--ea-glass-dock-a, 0.82)) !important;
+  background: rgba(5, 5, 5, var(--ea-glass-dock-a, 0.72)) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
 html.ea-glass #ea-desktop-titlebar {
-  background: rgba(5, 5, 5, var(--ea-glass-bar-a, 0.78)) !important;
+  background: rgba(5, 5, 5, var(--ea-glass-bar-a, 0.68)) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }

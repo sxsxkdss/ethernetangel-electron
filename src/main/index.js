@@ -191,12 +191,17 @@ function createMainWindow({ forceShow = false } = {}) {
   const startMinimized = !forceShow && (cfg.startMinimized || process.argv.includes('--minimized'));
 
   const useGlass = cfg.glassBackground !== false;
+  const isWinCustomTb = process.platform === 'win32' && cfg.customTitlebar;
   const winOpts = {
     ...bounds,
     minWidth: 520,
     minHeight: 480,
     backgroundColor: useGlass ? '#00000000' : '#090909',
-    frame: !cfg.customTitlebar,
+    // On Windows 11, frame:false breaks DWM backgroundMaterial ('acrylic').
+    // Using frame:true + titleBarStyle:'hidden' keeps native DWM Acrylic, shadow, and snap layouts
+    // while hiding the native titlebar so our custom 42px monochrome bar renders cleanly.
+    frame: isWinCustomTb ? true : !cfg.customTitlebar,
+    ...(isWinCustomTb ? { titleBarStyle: 'hidden' } : {}),
     icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
     show: false,
     autoHideMenuBar: true,
@@ -219,11 +224,14 @@ function createMainWindow({ forceShow = false } = {}) {
 
   const win = new BrowserWindow(winOpts);
 
-  if (useGlass && process.platform === 'win32' && typeof win.setBackgroundMaterial === 'function') {
-    try {
-      win.setBackgroundMaterial('acrylic');
-    } catch {}
-  }
+  const ensureAcrylic = () => {
+    if (useGlass && process.platform === 'win32' && !win.isDestroyed() && typeof win.setBackgroundMaterial === 'function') {
+      try {
+        win.setBackgroundMaterial('acrylic');
+      } catch {}
+    }
+  };
+  ensureAcrylic();
 
   mainWindow = win;
   win.setMenuBarVisibility(false);
@@ -251,7 +259,12 @@ function createMainWindow({ forceShow = false } = {}) {
     saveWindowBoundsSoon();
     win.webContents.send('ea:window-maximized', false);
   });
-  win.on('show', () => tray?.setWindowVisible(true));
+  win.on('show', () => {
+    ensureAcrylic();
+    tray?.setWindowVisible(true);
+  });
+  win.on('restore', ensureAcrylic);
+  win.on('focus', ensureAcrylic);
   win.on('hide', () => tray?.setWindowVisible(false));
 
   win.on('close', (e) => {

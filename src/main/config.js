@@ -10,7 +10,7 @@ const DEFAULT_CONFIG = {
   serverUrl: 'https://ethernetangel.com',
   customTitlebar: true,
   glassBackground: true,
-  glassOpacity: 78,
+  glassOpacity: 60,
   minimizeToTray: true,
   startMinimized: false,
   autoLaunch: false,
@@ -90,7 +90,7 @@ function sanitizeConfig(raw, base = DEFAULT_CONFIG) {
   if (typeof raw.customTitlebar === 'boolean') out.customTitlebar = raw.customTitlebar;
   if (typeof raw.glassBackground === 'boolean') out.glassBackground = raw.glassBackground;
   if (raw.glassOpacity !== undefined && Number.isFinite(Number(raw.glassOpacity))) {
-    out.glassOpacity = Math.round(clamp(raw.glassOpacity, 55, 95, DEFAULT_CONFIG.glassOpacity));
+    out.glassOpacity = Math.round(clamp(raw.glassOpacity, 15, 92, DEFAULT_CONFIG.glassOpacity));
   }
   if (typeof raw.minimizeToTray === 'boolean') out.minimizeToTray = raw.minimizeToTray;
   if (typeof raw.startMinimized === 'boolean') out.startMinimized = raw.startMinimized;
