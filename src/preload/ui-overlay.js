@@ -69,6 +69,7 @@ class DesktopOverlayUI {
   }
 
   init() {
+    this._applyGlass(this.config);
     this._mountTitlebar();
     this._mountLyricsDrawer();
     this._mountEqModal();
@@ -82,6 +83,7 @@ class DesktopOverlayUI {
 
     this.ipc.on('ea:config-changed', (_e, next) => {
       this.config = next;
+      this._applyGlass(next);
       this.audio.applyEqConfig(next.equalizer);
       this.audio.setVisualizerMode(next.visualizer?.mode || 'off');
       this._syncTitlebarState();
@@ -137,6 +139,26 @@ class DesktopOverlayUI {
         this.rpcDotEl.title = `Discord RPC: ${t('rpcError')}`;
       }
     } catch {}
+  }
+
+  _applyGlass(cfg, overrideOpacity = null) {
+    const root = document.documentElement;
+    if (!root) return;
+    const enabled = cfg?.glassBackground !== false;
+    root.classList.toggle('ea-glass', enabled);
+    const pct = overrideOpacity !== null
+      ? Number(overrideOpacity)
+      : (Number.isFinite(Number(cfg?.glassOpacity)) ? Number(cfg.glassOpacity) : 78);
+    const clamped = Math.max(55, Math.min(95, pct)) / 100;
+    const surface = Math.max(0.35, clamped - 0.16);
+    const card = Math.max(0.32, clamped - 0.22);
+    const dock = Math.min(0.95, clamped + 0.04);
+    const bar = Math.max(0.45, clamped - 0.1);
+    root.style.setProperty('--ea-glass-a', clamped.toFixed(2));
+    root.style.setProperty('--ea-glass-surface-a', surface.toFixed(2));
+    root.style.setProperty('--ea-glass-card-a', card.toFixed(2));
+    root.style.setProperty('--ea-glass-dock-a', dock.toFixed(2));
+    root.style.setProperty('--ea-glass-bar-a', bar.toFixed(2));
   }
 
   _mountTitlebar() {
@@ -637,6 +659,17 @@ class DesktopOverlayUI {
     const chkStartMin = el('input', { type: 'checkbox' });
     const chkAutostart = el('input', { type: 'checkbox' });
     const chkCustomTb = el('input', { type: 'checkbox' });
+    const chkGlassBg = el('input', { type: 'checkbox' });
+    const glassOpacitySlider = el('input', { type: 'range', min: 55, max: 95, step: 1 });
+    const glassOpacityVal = el('span', { className: 'ea-range-val', text: '78%' });
+    glassOpacitySlider.addEventListener('input', () => {
+      const val = Number(glassOpacitySlider.value) || 78;
+      glassOpacityVal.textContent = `${val}%`;
+      this._applyGlass({ ...this.config, glassBackground: chkGlassBg.checked }, val);
+    });
+    chkGlassBg.addEventListener('change', () => {
+      glassOpacitySlider.disabled = !chkGlassBg.checked;
+    });
 
     const chkRpcEnabled = el('input', { type: 'checkbox' });
     const rpcClientIdInput = el('input', { type: 'text', className: 'ea-input', placeholder: t('rpcDefaultPlaceholder') });
@@ -712,6 +745,11 @@ class DesktopOverlayUI {
       chkStartMin.checked = Boolean(c.startMinimized);
       chkAutostart.checked = Boolean(c.autoLaunch);
       chkCustomTb.checked = c.customTitlebar !== false;
+      chkGlassBg.checked = c.glassBackground !== false;
+      const gPct = Number.isFinite(Number(c.glassOpacity)) ? Number(c.glassOpacity) : 78;
+      glassOpacitySlider.value = String(gPct);
+      glassOpacityVal.textContent = `${gPct}%`;
+      glassOpacitySlider.disabled = !chkGlassBg.checked;
 
       const d = c.discordRpc || {};
       chkRpcEnabled.checked = d.enabled !== false;
@@ -777,12 +815,15 @@ class DesktopOverlayUI {
 
     const saveAll = async () => {
       const prevCustomTb = this.config?.customTitlebar !== false;
+      const prevGlassBg = this.config?.glassBackground !== false;
       const patch = {
         serverUrl: serverInput.value.trim(),
         minimizeToTray: chkMinToTray.checked,
         startMinimized: chkStartMin.checked,
         autoLaunch: chkAutostart.checked,
         customTitlebar: chkCustomTb.checked,
+        glassBackground: chkGlassBg.checked,
+        glassOpacity: Number(glassOpacitySlider.value) || 78,
         discordRpc: {
           enabled: chkRpcEnabled.checked,
           clientId: rpcClientIdInput.value.trim(),
@@ -810,7 +851,7 @@ class DesktopOverlayUI {
       this._syncTitlebarState();
       refreshStatuses();
       showMsg(t('saved'));
-      if (prevCustomTb !== this.config.customTitlebar) {
+      if (prevCustomTb !== this.config.customTitlebar || prevGlassBg !== this.config.glassBackground) {
         await this.ipc.invoke('ea:recreate-window');
       }
     };
@@ -840,6 +881,12 @@ class DesktopOverlayUI {
           el('label', { className: 'ea-check' }, [chkStartMin, el('span', { text: t('optStartMin') })]),
           el('label', { className: 'ea-check' }, [chkAutostart, el('span', { text: t('optAutostart') })]),
           el('label', { className: 'ea-check' }, [chkCustomTb, el('span', { text: t('optCustomTitlebar') })]),
+          el('label', { className: 'ea-check' }, [chkGlassBg, el('span', { text: t('optGlassBg') })]),
+          el('label', { className: 'ea-range-row' }, [
+            el('span', { text: t('optGlassOpacity') }),
+            glassOpacitySlider,
+            glassOpacityVal,
+          ]),
         ]),
 
         el('div', { className: 'ea-sec' }, [

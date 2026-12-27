@@ -7,6 +7,7 @@ const {
   app,
   globalShortcut,
   ipcMain,
+  nativeTheme,
   screen,
   shell,
 } = require('electron');
@@ -26,6 +27,7 @@ const ICON_PATH = path.resolve(
 );
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+nativeTheme.themeSource = 'dark';
 if (process.platform === 'win32') {
   app.setAppUserModelId('com.ethernetangel.desktop');
 }
@@ -188,11 +190,12 @@ function createMainWindow({ forceShow = false } = {}) {
   const bounds = validateWindowBounds(cfg.windowBounds);
   const startMinimized = !forceShow && (cfg.startMinimized || process.argv.includes('--minimized'));
 
-  const win = new BrowserWindow({
+  const useGlass = cfg.glassBackground !== false;
+  const winOpts = {
     ...bounds,
     minWidth: 520,
     minHeight: 480,
-    backgroundColor: '#090909',
+    backgroundColor: useGlass ? '#00000000' : '#090909',
     frame: !cfg.customTitlebar,
     icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
     show: false,
@@ -204,7 +207,23 @@ function createMainWindow({ forceShow = false } = {}) {
       sandbox: false,
       spellcheck: false,
     },
-  });
+  };
+
+  if (useGlass) {
+    if (process.platform === 'win32') {
+      winOpts.backgroundMaterial = 'acrylic';
+    } else if (process.platform === 'linux') {
+      winOpts.transparent = true;
+    }
+  }
+
+  const win = new BrowserWindow(winOpts);
+
+  if (useGlass && process.platform === 'win32' && typeof win.setBackgroundMaterial === 'function') {
+    try {
+      win.setBackgroundMaterial('acrylic');
+    } catch {}
+  }
 
   mainWindow = win;
   win.setMenuBarVisibility(false);

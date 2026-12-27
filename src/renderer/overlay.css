@@ -4,6 +4,38 @@
   --ea-tb-h: 34px;
 }
 
+/* ===== Dark Frosted Glass Mode (Windows Acrylic / Linux compositor) ===== */
+html.ea-glass {
+  background: transparent !important;
+  --bg: rgba(9, 9, 9, var(--ea-glass-a, 0.78));
+  --surface: rgba(5, 5, 5, var(--ea-glass-surface-a, 0.62));
+  --card: rgba(4, 4, 4, var(--ea-glass-card-a, 0.56));
+  --hover: rgba(255, 255, 255, 0.045);
+}
+
+html.ea-glass body {
+  background: rgba(9, 9, 9, var(--ea-glass-a, 0.78)) !important;
+}
+
+html.ea-glass .topbar-shell {
+  background: transparent !important;
+}
+
+html.ea-glass .topbar {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+html.ea-glass .dock-shell {
+  background: rgba(5, 5, 5, var(--ea-glass-dock-a, 0.82)) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+html.ea-glass #ea-desktop-titlebar {
+  background: rgba(5, 5, 5, var(--ea-glass-bar-a, 0.68)) !important;
+}
+
 body.ea-native-frame {
   --ea-tb-h: 30px;
 }
@@ -504,6 +536,28 @@ body.ea-has-titlebar #ea-lyrics-drawer {
   width: 14px;
   height: 14px;
   margin: 0;
+}
+
+.ea-range-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+  font-size: 11px;
+  color: #8f8f8f;
+}
+
+.ea-range-row input[type="range"] {
+  flex: 1;
+  accent-color: #dedede;
+  height: 4px;
+  cursor: pointer;
+}
+
+.ea-range-val {
+  min-width: 34px;
+  text-align: right;
+  color: #d8d8d8;
 }
 
 .ea-status-pill {
