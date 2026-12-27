@@ -140,7 +140,12 @@ class DesktopOverlayUI {
     const raw = overrideOpacity !== null ? Number(overrideOpacity) : Number(cfg?.glassOpacity);
     const pct = Number.isFinite(raw) ? raw : 60;
     const alpha = Math.max(0, Math.min(95, pct)) / 100;
+    // Blocks stay denser than the backdrop so cards remain readable at any slider value
+    const cardAlpha = Math.min(0.96, 0.30 + alpha * 0.70);
+    const barAlpha = Math.min(0.97, 0.45 + alpha * 0.55);
     root.style.setProperty('--ea-glass-a', alpha.toFixed(2));
+    root.style.setProperty('--ea-glass-card-a', cardAlpha.toFixed(2));
+    root.style.setProperty('--ea-glass-bar-a', barAlpha.toFixed(2));
   }
 
   _mountTitlebar() {

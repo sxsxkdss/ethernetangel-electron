@@ -5,10 +5,14 @@
 }
 
 /* ===== Dark Frosted Glass Mode (Windows Acrylic / Linux compositor) ===== */
-/* Only the page backdrop (body) is translucent; cards, topbar, dock and titlebar stay solid dark. */
+/* Backdrop and all UI blocks follow the opacity slider; blocks stay a step denser than the backdrop. */
 html.ea-glass {
   background: transparent !important;
   --bg: rgba(9, 9, 9, var(--ea-glass-a, 0.60));
+  --card: rgba(4, 4, 4, var(--ea-glass-card-a, 0.82));
+  --surface: rgba(5, 5, 5, var(--ea-glass-card-a, 0.82));
+  --surface-2: rgba(11, 11, 11, var(--ea-glass-card-a, 0.82));
+  --hover: rgba(255, 255, 255, 0.045);
 }
 
 html.ea-glass body {
@@ -24,19 +28,19 @@ html.ea-glass .topbar-shell {
 }
 
 html.ea-glass .topbar {
-  background: var(--surface) !important;
+  background: rgba(5, 5, 5, var(--ea-glass-bar-a, 0.90)) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
 html.ea-glass .dock-shell {
-  background: var(--card) !important;
+  background: rgba(4, 4, 4, var(--ea-glass-bar-a, 0.90)) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
 html.ea-glass #ea-desktop-titlebar {
-  background: #050505 !important;
+  background: rgba(5, 5, 5, var(--ea-glass-bar-a, 0.90)) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
