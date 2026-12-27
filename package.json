@@ -54,6 +54,7 @@
         "AppImage",
         "deb"
       ],
+      "maintainer": "ethernetangel <noreply@ethernetangel.com>",
       "artifactName": "ethernetangel-${version}.${ext}",
       "icon": "assets/icon.png",
       "category": "AudioVideo;Audio;Music;Player;",
