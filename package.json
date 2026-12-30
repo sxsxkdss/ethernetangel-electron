@@ -1,6 +1,6 @@
 {
   "name": "ethernetangel-desktop",
-  "version": "1.0.12",
+  "version": "1.1.0",
   "private": true,
   "description": "Cross-platform desktop client for ethernetangel with Discord RPC, tray, synced lyrics, equalizer, and Last.fm scrobbling",
   "main": "src/main/index.js",

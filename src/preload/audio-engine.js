@@ -37,15 +37,28 @@ class DesktopAudioEngine {
 
   init(eqConfig) {
     if (eqConfig) this.eqConfig = { ...this.eqConfig, ...eqConfig };
+    this.pageHasDsp = false;
 
-    this._scanAudioElements();
-    this._observeDom();
+    window.addEventListener('ea:dsp-ready', () => {
+      this.pageHasDsp = true;
+      this._emitToPageDsp();
+    });
 
-    if (this._shouldAttachGraph()) {
-      this._ensureGraph();
-      this._connectAllAudio();
-      this.applyEqConfig(this.eqConfig);
-    }
+    this._emitToPageDsp();
+    setTimeout(() => this._emitToPageDsp(), 600);
+  }
+
+  _emitToPageDsp() {
+    try {
+      window.dispatchEvent(new CustomEvent('ea:desktop-eq', {
+        detail: {
+          enabled: Boolean(this.eqConfig?.enabled),
+          preset: this.eqConfig?.preset || 'flat',
+          preamp: Number(this.eqConfig?.preamp) || 0,
+          bands: Array.isArray(this.eqConfig?.bands) ? this.eqConfig.bands.slice(0, 10) : EQ_PRESETS.flat.slice(),
+        },
+      }));
+    } catch {}
   }
 
   _shouldAttachGraph() {
@@ -150,6 +163,10 @@ class DesktopAudioEngine {
       preamp: Number(eqConfig?.preamp) || 0,
       bands: Array.isArray(eqConfig?.bands) ? eqConfig.bands.slice(0, 10) : EQ_PRESETS.flat.slice(),
     };
+
+    // Always forward to v0.3.0's AudioDspEngine so EQ coexists with Reverb, Hi-Fi & CD Scratch
+    this._emitToPageDsp();
+    if (this.pageHasDsp) return;
 
     if (this.eqConfig.enabled) {
       if (this._ensureGraph()) {

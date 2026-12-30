@@ -62,11 +62,26 @@ class DesktopOverlayUI {
 
   init() {
     this._applyGlass(this.config);
+    this._syncThemeToMain();
     this._mountTitlebar();
     this._mountLyricsDrawer();
     this._mountEqModal();
     this._mountSettingsModal();
     this._injectProfileDialogLink();
+
+    this.ipc.on('ea:update-available', (_e, info) => {
+      if (!info?.version || !this.titlebarEl) return;
+      const tools = this.titlebarEl.querySelector('.ea-tb-tools');
+      if (!tools || tools.querySelector('.ea-tb-update-btn')) return;
+      const isRu = (document.documentElement.lang || 'ru').toLowerCase().startsWith('ru');
+      const btn = el('button', {
+        type: 'button',
+        className: 'ea-tb-btn ea-tb-update-btn',
+        text: `[${isRu ? 'Обновить' : 'Update'} v${info.version}]`,
+        onClick: () => this.ipc.invoke('ea:open-external', info.url),
+      });
+      tools.prepend(btn);
+    });
 
     this.tracker.subscribe((snap) => {
       this.currentPlayback = snap;
@@ -129,6 +144,18 @@ class DesktopOverlayUI {
       } else {
         this.rpcDotEl.title = `Discord RPC: ${t('rpcError')}`;
       }
+    } catch {}
+  }
+
+  _syncThemeToMain() {
+    const push = () => {
+      const mode = document.documentElement?.dataset?.theme === 'light' ? 'light' : 'dark';
+      try { this.ipc.send('ea:theme-change', mode); } catch {}
+    };
+    push();
+    try {
+      const obs = new MutationObserver(push);
+      obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     } catch {}
   }
 

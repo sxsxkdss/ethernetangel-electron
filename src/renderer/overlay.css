@@ -700,3 +700,195 @@ body.ea-has-titlebar #ea-lyrics-drawer {
     display: none;
   }
 }
+
+/* ===== v1.1.0: Full Light Theme & v0.3.0 Glass/Zoom Compatibility ===== */
+html.ea-glass .topbar {
+  background: transparent !important;
+}
+
+html.ea-glass .topbar::before {
+  background: rgba(5, 5, 5, var(--ea-glass-bar-a, 0.86)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.ea-glass .dock-shell {
+  background: transparent !important;
+}
+
+html.ea-glass .dock-shell::before {
+  background: rgba(4, 4, 4, var(--ea-glass-bar-a, 0.86)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Light Theme Frosted Glass (Soft Matte Paper #d4d1c9) */
+:root[data-theme="light"].ea-glass {
+  background: transparent !important;
+  --bg: rgba(212, 209, 201, var(--ea-glass-a, 0.72));
+  --card: rgba(206, 203, 194, var(--ea-glass-card-a, 0.86));
+  --surface: rgba(203, 200, 191, var(--ea-glass-card-a, 0.88));
+  --surface-2: rgba(193, 190, 181, var(--ea-glass-card-a, 0.88));
+  --hover: rgba(0, 0, 0, 0.055);
+}
+
+:root[data-theme="light"].ea-glass body {
+  background: rgba(212, 209, 201, var(--ea-glass-a, 0.72)) !important;
+}
+
+:root[data-theme="light"].ea-glass .topbar::before,
+:root[data-theme="light"].ea-glass .dock-shell::before,
+:root[data-theme="light"].ea-glass #ea-desktop-titlebar {
+  background: rgba(203, 200, 191, var(--ea-glass-bar-a, 0.90)) !important;
+}
+
+/* Light Theme Custom Titlebar, Lyrics Drawer, Modals & 10-Band EQ */
+:root[data-theme="light"] #ea-desktop-titlebar {
+  background: #cbc8bf;
+  border-bottom-color: #b5b2a8;
+  color: #5e5c56;
+}
+
+:root[data-theme="light"] .ea-tb-brand {
+  color: #151513;
+}
+
+:root[data-theme="light"] .ea-tb-nav,
+:root[data-theme="light"] .ea-tb-btn,
+:root[data-theme="light"] .ea-tb-winbtn {
+  color: #5e5c56;
+}
+
+:root[data-theme="light"] .ea-tb-nav:hover,
+:root[data-theme="light"] .ea-tb-btn:hover,
+:root[data-theme="light"] .ea-tb-btn.is-active,
+:root[data-theme="light"] .ea-tb-winbtn:hover {
+  color: #151513;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+:root[data-theme="light"] .ea-tb-winbtns {
+  border-left-color: #b5b2a8;
+}
+
+:root[data-theme="light"] .ea-tb-winbtn.ea-tb-close:hover {
+  background: #b5b2a8;
+  color: #151513;
+}
+
+:root[data-theme="light"] .ea-rpc-dot {
+  background: #9a968c;
+}
+
+:root[data-theme="light"] .ea-rpc-dot.is-connected {
+  background: #151513;
+}
+
+:root[data-theme="light"] #ea-lyrics-drawer {
+  background: rgba(203, 200, 191, 0.92);
+  border-left-color: #b5b2a8;
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.16);
+  color: #2c2b28;
+}
+
+:root[data-theme="light"] .ea-drawer-head,
+:root[data-theme="light"] .ea-drawer-controls,
+:root[data-theme="light"] .ea-modal-head,
+:root[data-theme="light"] .ea-modal-foot,
+:root[data-theme="light"] .ea-sec,
+:root[data-theme="light"] .ea-profile-desktop-row {
+  border-color: #b5b2a8;
+}
+
+:root[data-theme="light"] .ea-drawer-title,
+:root[data-theme="light"] .ea-modal-head h2,
+:root[data-theme="light"] .ea-sec-title,
+:root[data-theme="light"] .ea-lyric-line.is-active,
+:root[data-theme="light"] .ea-ui-btn:hover,
+:root[data-theme="light"] .ea-ui-btn.is-active,
+:root[data-theme="light"] .ea-range-val {
+  color: #151513;
+}
+
+:root[data-theme="light"] .ea-lyric-line {
+  color: #7a7770;
+}
+
+:root[data-theme="light"] .ea-lyric-line:hover,
+:root[data-theme="light"] .ea-lyric-line.is-active {
+  background: rgba(0, 0, 0, 0.055);
+}
+
+:root[data-theme="light"] .ea-lyric-line.is-past,
+:root[data-theme="light"] .ea-lyric-plain,
+:root[data-theme="light"] .ea-check,
+:root[data-theme="light"] .ea-msg {
+  color: #474540;
+}
+
+:root[data-theme="light"] .ea-modal-backdrop {
+  background: rgba(20, 19, 17, 0.42);
+}
+
+:root[data-theme="light"] .ea-modal {
+  background: rgba(203, 200, 191, 0.96);
+  border-color: #b5b2a8;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.18);
+  color: #2c2b28;
+}
+
+:root[data-theme="light"] .ea-input,
+:root[data-theme="light"] .ea-eq-grid {
+  background: #c1beb5;
+  border-color: #b5b2a8;
+  color: #151513;
+}
+
+:root[data-theme="light"] .ea-ui-btn,
+:root[data-theme="light"] .ea-field-label,
+:root[data-theme="light"] .ea-range-row,
+:root[data-theme="light"] .ea-hint,
+:root[data-theme="light"] .ea-drawer-sub,
+:root[data-theme="light"] .ea-drawer-controls,
+:root[data-theme="light"] .ea-eq-freq,
+:root[data-theme="light"] .ea-profile-desktop-label {
+  color: #5e5c56;
+}
+
+:root[data-theme="light"] .ea-eq-db,
+:root[data-theme="light"] .ea-eq-preamp .ea-eq-freq {
+  color: #2c2b28;
+}
+
+:root[data-theme="light"] .ea-eq-slider {
+  background: #a8a49a;
+}
+
+:root[data-theme="light"] .ea-eq-slider::-webkit-slider-thumb {
+  background: #151513;
+}
+
+:root[data-theme="light"] .ea-ui-btn.ea-btn-primary {
+  color: #151513;
+  border-color: #9a968c;
+}
+
+:root[data-theme="light"] .ea-ui-btn.ea-btn-primary:hover {
+  background: rgba(0, 0, 0, 0.07);
+}
+
+:root[data-theme="light"] .ea-status-pill {
+  color: #5e5c56;
+  border-color: #b5b2a8;
+}
+
+:root[data-theme="light"] .ea-status-pill.is-ok {
+  color: #151513;
+  border-color: #5e5c56;
+}
+
+.ea-tb-update-btn {
+  color: var(--light, #e8e8e8) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

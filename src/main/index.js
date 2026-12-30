@@ -467,6 +467,35 @@ function setupIpc() {
     if (safe) return shell.openExternal(safe);
     return false;
   });
+
+  ipcMain.on('ea:theme-change', (_event, mode) => {
+    nativeTheme.themeSource = mode === 'light' ? 'light' : 'dark';
+  });
+}
+
+function compareSemver(a, b) {
+  const pa = String(a || '0.0.0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0.0.0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+    if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+  }
+  return 0;
+}
+
+async function checkForGithubUpdate() {
+  try {
+    const res = await fetch('https://api.github.com/repos/sxsxkdss/ethernetangel-electron/releases/latest', {
+      headers: { 'User-Agent': `ethernetangel-desktop/${app.getVersion()}` },
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const latest = String(data?.tag_name || '').replace(/^v/i, '');
+    const url = getSafeExternalUrl(data?.html_url) || 'https://github.com/sxsxkdss/ethernetangel-electron/releases/latest';
+    if (latest && compareSemver(app.getVersion(), latest) < 0 && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('ea:update-available', { version: latest, url });
+    }
+  } catch {}
 }
 
 app.on('second-instance', () => {
@@ -498,6 +527,7 @@ app.whenReady().then(() => {
     applyAutostart(app, true, cfg.startMinimized);
   }
   rpc.syncConfig().catch(() => {});
+  setTimeout(() => checkForGithubUpdate(), 4500);
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
