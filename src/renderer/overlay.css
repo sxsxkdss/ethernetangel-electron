@@ -151,12 +151,17 @@ body.ea-has-titlebar .topbar-shell {
 }
 
 .ea-tb-brand {
-  color: #a8a8a8;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: #545454;
   font-family: "Times New Roman", Times, Georgia, serif;
   font-size: 13px;
   font-weight: 400;
   letter-spacing: 0.04em;
-  padding-right: 4px;
+  pointer-events: none;
+  white-space: nowrap;
 }
 
 .ea-tb-nav {
@@ -751,7 +756,7 @@ html.ea-glass .dock-shell::before {
 }
 
 :root[data-theme="light"] .ea-tb-brand {
-  color: #151513;
+  color: #8a8a86;
 }
 
 :root[data-theme="light"] .ea-tb-nav,

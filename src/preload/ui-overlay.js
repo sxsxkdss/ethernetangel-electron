@@ -265,17 +265,13 @@ class DesktopOverlayUI {
       onClick: () => this.openSettings(),
     }, [el('span', { text: `[${settingsLabel}]` }), this.rpcDotEl]);
 
-    const leftChildren = [];
-    if (isCustom) {
-      leftChildren.push(el('span', { className: 'ea-tb-brand', text: 'ethernetangel' }));
-    }
-    leftChildren.push(
+    const leftChildren = [
       el('div', { className: 'ea-tb-nodrag' }, [
         el('button', { type: 'button', className: 'ea-tb-nav', title: 'Back', text: '←', onClick: () => this.ipc.invoke('ea:nav-back') }),
         el('button', { type: 'button', className: 'ea-tb-nav', title: 'Forward', text: '→', onClick: () => this.ipc.invoke('ea:nav-forward') }),
         el('button', { type: 'button', className: 'ea-tb-nav', title: 'Reload', text: '↻', onClick: () => this.ipc.invoke('ea:nav-reload') }),
-      ])
-    );
+      ]),
+    ];
 
     const rightChildren = [
       el('div', { className: 'ea-tb-tools ea-tb-nodrag' }, [
@@ -310,6 +306,7 @@ class DesktopOverlayUI {
       className: isCustom ? '' : 'is-native-frame',
     }, [
       el('div', { className: 'ea-tb-left' }, leftChildren),
+      isCustom ? el('span', { className: 'ea-tb-brand', text: 'ethernetangel' }) : null,
       el('div', { className: 'ea-tb-right' }, rightChildren),
     ]);
 
