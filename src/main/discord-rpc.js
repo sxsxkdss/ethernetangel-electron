@@ -13,12 +13,6 @@ function formatDiscordText(str, fallback = 'ethernetangel') {
   return val;
 }
 
-function sourceBadgeLabel(source) {
-  if (source === 'sc') return 'SC';
-  if (source === 'yt') return 'YT';
-  return 'LOC';
-}
-
 function isPublicHttpsUrl(rawUrl) {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) return false;
   try {
@@ -34,30 +28,22 @@ function isPublicHttpsUrl(rawUrl) {
   }
 }
 
-function buildActivity(playback, rpcConfig = {}, serverUrl = 'https://ethernetangel.com') {
+function buildActivity(playback, rpcConfig = {}) {
   if (!playback || !playback.title) return null;
 
-  const srcLabel = sourceBadgeLabel(playback.source);
   const titleText = String(playback.title || '').trim();
   const artistText = String(playback.artist || '').trim();
   const hasRealArtist = Boolean(artistText && artistText.toLowerCase() !== 'ethernetangel');
-  const albumRaw = String(playback.album || '').trim();
-  const hasRealAlbum = Boolean(albumRaw && albumRaw.toLowerCase() !== 'ethernetangel');
-  const detailsText = hasRealArtist ? `${titleText} — ${artistText}` : titleText;
-  const stateBase = hasRealAlbum ? albumRaw : (hasRealArtist ? artistText : 'archive');
-  const stateText = `${stateBase} [${srcLabel}]`;
 
   const activity = {
-    type: 2, // ActivityType.Listening
-    statusDisplayType: 2, // StatusDisplayType.DETAILS — shows track & artist in Discord mini RPC
-    details: formatDiscordText(detailsText, 'Untitled'),
-    state: formatDiscordText(stateText, `[${srcLabel}]`),
-    smallImageText: playback.playing ? 'Playing' : 'Paused',
+    type: 2,
+    statusDisplayType: 2,
+    details: formatDiscordText(titleText, 'Untitled'),
     instance: false,
   };
 
-  if (hasRealAlbum && albumRaw.toLowerCase() !== stateBase.toLowerCase()) {
-    activity.largeImageText = formatDiscordText(albumRaw, undefined);
+  if (hasRealArtist) {
+    activity.state = formatDiscordText(artistText, '');
   }
 
   if (isPublicHttpsUrl(playback.coverUrl)) {
@@ -74,19 +60,6 @@ function buildActivity(playback, rpcConfig = {}, serverUrl = 'https://ethernetan
     const remainingMs = (Math.max(0, duration - currentTime) / rate) * 1000;
     activity.startTimestamp = Math.floor(now - elapsedMs);
     activity.endTimestamp = Math.floor(now + remainingMs);
-  }
-
-  const trackKey = playback.slug || playback.id;
-  if (rpcConfig.showButton !== false && trackKey && isPublicHttpsUrl(serverUrl)) {
-    try {
-      const origin = new URL(serverUrl).origin;
-      activity.buttons = [
-        {
-          label: 'Listen on ethernetangel',
-          url: `${origin}/track/${encodeURIComponent(String(trackKey))}`,
-        },
-      ];
-    } catch {}
   }
 
   return activity;

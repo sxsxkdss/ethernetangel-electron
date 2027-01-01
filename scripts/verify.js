@@ -148,16 +148,15 @@ function testDiscordRpc() {
 
   assert.equal(act.type, 2);
   assert.equal(act.statusDisplayType, 2);
-  assert.equal(act.details, 'X — Test Artist');
-  assert.equal(act.state, 'Test Mix [SC]');
+  assert.equal(act.details, 'X ');
+  assert.equal(act.state, 'Test Artist');
   assert.equal(act.largeImageText, undefined);
+  assert.equal(act.smallImageText, undefined);
   assert.equal(act.largeImageKey, undefined, 'blob: cover must be ignored');
   assert.ok(act.startTimestamp < act.endTimestamp, 'timestamps must be ordered');
   const totalMs = act.endTimestamp - act.startTimestamp;
   assert.ok(Math.abs(totalMs - 120000) < 2000, `expected ~120s scaled duration, got ${totalMs}`);
-  assert.deepEqual(act.buttons, [
-    { label: 'Listen on ethernetangel', url: 'https://ethernetangel.com/track/my-track' },
-  ]);
+  assert.equal(act.buttons, undefined);
 
   const actHttps = buildActivity(
     {
@@ -169,9 +168,11 @@ function testDiscordRpc() {
     { showTimestamps: true, showButton: true },
     'http://127.0.0.1:3000'
   );
+  assert.equal(actHttps.details, 'Valid Cover');
+  assert.equal(actHttps.state, 'Artist');
   assert.equal(actHttps.largeImageKey, 'https://ethernetangel.com/media/ext-covers/1');
   assert.equal(actHttps.startTimestamp, undefined);
-  assert.equal(actHttps.buttons, undefined, 'localhost URL must not add Discord button');
+  assert.equal(actHttps.buttons, undefined);
   console.log('[ok] discord rpc helpers');
 }
 
