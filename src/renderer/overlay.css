@@ -151,10 +151,11 @@ body.ea-has-titlebar .topbar-shell {
 }
 
 .ea-tb-brand {
-  color: #e8e8e8;
-  font-family: 'Fraktur', 'FrakturFallback', "Times New Roman", serif;
-  font-size: clamp(15px, 1.2vw + 6px, 19px);
-  letter-spacing: 0.02em;
+  color: #a8a8a8;
+  font-family: "Times New Roman", Times, Georgia, serif;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
   padding-right: 4px;
 }
 

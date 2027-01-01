@@ -42,19 +42,23 @@ function buildActivity(playback, rpcConfig = {}, serverUrl = 'https://ethernetan
   const artistText = String(playback.artist || '').trim();
   const hasRealArtist = Boolean(artistText && artistText.toLowerCase() !== 'ethernetangel');
   const albumRaw = String(playback.album || '').trim();
-  const albumText = albumRaw || 'ethernetangel';
+  const hasRealAlbum = Boolean(albumRaw && albumRaw.toLowerCase() !== 'ethernetangel');
   const detailsText = hasRealArtist ? `${titleText} — ${artistText}` : titleText;
-  const stateText = `${albumText} [${srcLabel}]`;
+  const stateBase = hasRealAlbum ? albumRaw : (hasRealArtist ? artistText : 'archive');
+  const stateText = `${stateBase} [${srcLabel}]`;
 
   const activity = {
     type: 2, // ActivityType.Listening
     statusDisplayType: 2, // StatusDisplayType.DETAILS — shows track & artist in Discord mini RPC
-    details: formatDiscordText(detailsText, 'ethernetangel'),
-    state: formatDiscordText(stateText, `ethernetangel [${srcLabel}]`),
-    largeImageText: formatDiscordText('ethernetangel', 'ethernetangel'),
+    details: formatDiscordText(detailsText, 'Untitled'),
+    state: formatDiscordText(stateText, `[${srcLabel}]`),
     smallImageText: playback.playing ? 'Playing' : 'Paused',
     instance: false,
   };
+
+  if (hasRealAlbum && albumRaw.toLowerCase() !== stateBase.toLowerCase()) {
+    activity.largeImageText = formatDiscordText(albumRaw, undefined);
+  }
 
   if (isPublicHttpsUrl(playback.coverUrl)) {
     activity.largeImageKey = playback.coverUrl;

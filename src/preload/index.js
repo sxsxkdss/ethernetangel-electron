@@ -14,12 +14,21 @@ let overlayUI = null;
 
 contextBridge.exposeInMainWorld('eaDesktop', {
   isDesktop: true,
-  version: '1.1.0',
+  version: '1.2.0',
   reportPlayback: (data) => tracker.reportFromBridge(data),
   openSettings: () => overlayUI?.openSettings(),
   openLyrics: () => overlayUI?.openLyrics(),
   openEq: () => overlayUI?.openEq(),
   retryServer: () => ipcRenderer.invoke('ea:reload-server'),
+  checkForUpdates: () => ipcRenderer.invoke('ea:updater-check'),
+  downloadUpdate: () => ipcRenderer.invoke('ea:updater-download'),
+  installUpdate: () => ipcRenderer.invoke('ea:updater-install'),
+  onUpdateStatus: (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    const handler = (_ev, payload) => cb(payload);
+    ipcRenderer.on('ea:updater-status', handler);
+    return () => ipcRenderer.removeListener('ea:updater-status', handler);
+  },
 });
 
 async function bootstrap() {

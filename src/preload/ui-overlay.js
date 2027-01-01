@@ -69,18 +69,81 @@ class DesktopOverlayUI {
     this._mountSettingsModal();
     this._injectProfileDialogLink();
 
-    this.ipc.on('ea:update-available', (_e, info) => {
-      if (!info?.version || !this.titlebarEl) return;
+    const ensureUpdateBtn = () => {
+      if (!this.titlebarEl) return null;
       const tools = this.titlebarEl.querySelector('.ea-tb-tools');
-      if (!tools || tools.querySelector('.ea-tb-update-btn')) return;
+      if (!tools) return null;
+      let btn = tools.querySelector('.ea-tb-update-btn');
+      if (!btn) {
+        btn = el('button', {
+          type: 'button',
+          className: 'ea-tb-btn ea-tb-update-btn',
+        });
+        tools.prepend(btn);
+      }
+      return btn;
+    };
+
+    let lastUpdateVersion = '';
+    let lastUpdateUrl = '';
+
+    this.ipc.on('ea:updater-status', (_e, st) => {
+      if (!st || !st.state) return;
       const isRu = (document.documentElement.lang || 'ru').toLowerCase().startsWith('ru');
-      const btn = el('button', {
-        type: 'button',
-        className: 'ea-tb-btn ea-tb-update-btn',
-        text: `[${isRu ? 'Обновить' : 'Update'} v${info.version}]`,
-        onClick: () => this.ipc.invoke('ea:open-external', info.url),
-      });
-      tools.prepend(btn);
+      if (st.version) lastUpdateVersion = st.version;
+      if (st.url) lastUpdateUrl = st.url;
+      const ver = st.version || lastUpdateVersion;
+      const verSuffix = ver ? ` v${ver}` : '';
+
+      if (st.state === 'available') {
+        const btn = ensureUpdateBtn();
+        if (!btn) return;
+        btn.disabled = false;
+        btn.textContent = `[${isRu ? 'Обновить' : 'Update'}${verSuffix}]`;
+        btn.onclick = () => {
+          btn.disabled = true;
+          btn.textContent = `[${isRu ? 'Загрузка 0%' : 'Downloading 0%'}]`;
+          this.ipc.invoke('ea:updater-download');
+        };
+      } else if (st.state === 'downloading') {
+        const btn = ensureUpdateBtn();
+        if (!btn) return;
+        btn.disabled = true;
+        const pct = Math.max(0, Math.min(100, Math.round(Number(st.progress) || 0)));
+        btn.textContent = `[${isRu ? 'Загрузка' : 'Downloading'} ${pct}%]`;
+      } else if (st.state === 'downloaded') {
+        const btn = ensureUpdateBtn();
+        if (!btn) return;
+        btn.disabled = false;
+        btn.textContent = `[${isRu ? 'Перезапустить' : 'Restart'}${verSuffix}]`;
+        btn.onclick = () => this.ipc.invoke('ea:updater-install');
+      } else if (st.state === 'error') {
+        const btn = this.titlebarEl?.querySelector('.ea-tb-update-btn');
+        if (!btn) return;
+        btn.disabled = false;
+        btn.textContent = `[${isRu ? 'Повторить обновление' : 'Retry update'}]`;
+        btn.onclick = () => {
+          if (lastUpdateUrl && st.fallback) {
+            this.ipc.invoke('ea:open-external', lastUpdateUrl);
+          } else {
+            btn.disabled = true;
+            btn.textContent = `[${isRu ? 'Загрузка 0%' : 'Downloading 0%'}]`;
+            this.ipc.invoke('ea:updater-download');
+          }
+        };
+      }
+    });
+
+    this.ipc.on('ea:update-available', (_e, info) => {
+      if (!info?.version) return;
+      lastUpdateVersion = info.version;
+      if (info.url) lastUpdateUrl = info.url;
+      const btn = ensureUpdateBtn();
+      if (!btn || btn.textContent) return;
+      const isRu = (document.documentElement.lang || 'ru').toLowerCase().startsWith('ru');
+      btn.disabled = false;
+      btn.textContent = `[${isRu ? 'Обновить' : 'Update'} v${info.version}]`;
+      btn.onclick = () => this.ipc.invoke('ea:open-external', info.url);
     });
 
     this.tracker.subscribe((snap) => {

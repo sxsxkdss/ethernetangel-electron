@@ -18,6 +18,7 @@ const { DiscordRpcService } = require('./discord-rpc');
 const { LyricsService } = require('./lyrics');
 const { LastFmService } = require('./lastfm');
 const { TrayController } = require('./tray');
+const { GitHubAutoUpdater } = require('./updater');
 
 const OVERLAY_CSS_PATH = path.resolve(__dirname, '../renderer/overlay.css');
 const OFFLINE_HTML_PATH = path.resolve(__dirname, '../renderer/offline.html');
@@ -413,6 +414,32 @@ function setupIpc() {
   ipcMain.handle('ea:nav-reload', () => {
     mainWindow?.webContents?.reload();
   });
+
+  const updater = new GitHubAutoUpdater({
+    currentVersion: app.getVersion(),
+    onStatus: (status) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('ea:updater-status', status);
+      }
+    },
+  });
+
+  ipcMain.handle('ea:updater-check', () => updater.checkForUpdates());
+  ipcMain.handle('ea:updater-download', () => updater.downloadUpdate());
+  ipcMain.handle('ea:updater-install', async () => {
+    if (!updater.downloadedPath) return { ok: false, error: 'No update downloaded' };
+    const errStr = await shell.openPath(updater.downloadedPath);
+    if (errStr) return { ok: false, error: errStr };
+    setTimeout(() => {
+      app.isQuitting = true;
+      app.quit();
+    }, 600);
+    return { ok: true };
+  });
+
+  setTimeout(() => {
+    updater.checkForUpdates().catch(() => {});
+  }, 15000).unref();
 
   ipcMain.on('ea:playback-update', (_event, playback) => {
     tray?.updatePlayback(playback);
