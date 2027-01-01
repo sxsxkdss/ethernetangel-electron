@@ -4,6 +4,7 @@ const { DEFAULT_DISCORD_CLIENT_ID } = require('./config');
 
 const CLIENT_ID_RE = /^\d{17,20}$/;
 const RECONNECT_MS = 15000;
+const RPC_DEBOUNCE_MS = 350;
 
 function formatDiscordText(str, fallback = 'ethernetangel') {
   const s = String(str ?? '').trim();
@@ -80,6 +81,7 @@ class DiscordRpcService {
     this.lastSentAt = 0;
     this.lastSentPos = 0;
     this.lastSentRate = 1;
+    this.pendingTimer = null;
     this._DiscordClient = null;
   }
 
@@ -133,6 +135,10 @@ class DiscordRpcService {
 
   async destroyClient() {
     this._clearReconnect();
+    if (this.pendingTimer) {
+      clearTimeout(this.pendingTimer);
+      this.pendingTimer = null;
+    }
     const old = this.client;
     this.client = null;
     this.connected = false;
@@ -207,14 +213,15 @@ class DiscordRpcService {
     }
   }
 
-  updatePlayback(playback, force = false) {
-    this.lastPlayback = playback || null;
+  _flushPending(force = false) {
+    this.pendingTimer = null;
     if (!this.connected || !this.client?.user) return;
 
     const fullCfg = this.getConfig() || {};
     const rpcCfg = fullCfg.discordRpc || {};
     if (!rpcCfg.enabled) return;
 
+    const playback = this.lastPlayback;
     if (!playback || !playback.title || (!playback.playing && rpcCfg.clearOnPause)) {
       if (force || this.lastSentKey !== '__cleared__') {
         this.lastSentKey = '__cleared__';
@@ -232,18 +239,16 @@ class DiscordRpcService {
       playback.playing ? '1' : '0',
       rate.toFixed(2),
       rpcCfg.showTimestamps !== false ? 't' : 'n',
-      rpcCfg.showButton !== false ? 'b' : 'n',
-      fullCfg.serverUrl || '',
     ].join('|');
 
     const now = Date.now();
     const pos = Number(playback.currentTime) || 0;
     const expectedPos = this.lastSentPos + ((now - this.lastSentAt) / 1000) * this.lastSentRate;
-    const drifted = playback.playing && Math.abs(pos - expectedPos) > 3.5;
+    const drifted = playback.playing && Math.abs(pos - expectedPos) > 1.2;
 
     if (!force && key === this.lastSentKey && !drifted) return;
 
-    const activity = buildActivity(playback, rpcCfg, fullCfg.serverUrl);
+    const activity = buildActivity(playback, rpcCfg);
     if (!activity) return;
 
     this.lastSentKey = key;
@@ -254,6 +259,53 @@ class DiscordRpcService {
     Promise.resolve(this.client.user.setActivity(activity)).catch((err) => {
       this.lastError = err?.message || 'setActivity failed';
     });
+  }
+
+  updatePlayback(playback, force = false) {
+    this.lastPlayback = playback || null;
+    if (!this.connected || !this.client?.user) return;
+
+    const fullCfg = this.getConfig() || {};
+    const rpcCfg = fullCfg.discordRpc || {};
+    if (!rpcCfg.enabled) return;
+
+    if (this.pendingTimer) {
+      clearTimeout(this.pendingTimer);
+      this.pendingTimer = null;
+    }
+
+    if (force) {
+      this._flushPending(true);
+      return;
+    }
+
+    const isClear = !playback || !playback.title || (!playback.playing && rpcCfg.clearOnPause);
+    if (isClear && this.lastSentKey === '__cleared__') return;
+
+    if (!isClear) {
+      const rate = Number(playback.playbackRate) > 0 ? Number(playback.playbackRate) : 1;
+      const key = [
+        playback.id || '',
+        playback.title || '',
+        playback.artist || '',
+        playback.source || '',
+        playback.playing ? '1' : '0',
+        rate.toFixed(2),
+        rpcCfg.showTimestamps !== false ? 't' : 'n',
+      ].join('|');
+      const now = Date.now();
+      const pos = Number(playback.currentTime) || 0;
+      const expectedPos = this.lastSentPos + ((now - this.lastSentAt) / 1000) * this.lastSentRate;
+      const drifted = playback.playing && Math.abs(pos - expectedPos) > 1.2;
+      if (key === this.lastSentKey && !drifted) return;
+    }
+
+    this.pendingTimer = setTimeout(() => {
+      this._flushPending(false);
+    }, RPC_DEBOUNCE_MS);
+    if (typeof this.pendingTimer.unref === 'function') {
+      this.pendingTimer.unref();
+    }
   }
 
   async shutdown() {
