@@ -77,6 +77,7 @@ class DiscordRpcService {
     this.lastUser = null;
     this.reconnectTimer = null;
     this.lastPlayback = null;
+    this.lastPlaybackAt = 0;
     this.lastSentKey = '';
     this.lastSentAt = 0;
     this.lastSentPos = 0;
@@ -213,6 +214,21 @@ class DiscordRpcService {
     }
   }
 
+  _makeKey(playback, rpcCfg) {
+    const rate = Number(playback.playbackRate) > 0 ? Number(playback.playbackRate) : 1;
+    const dur = Math.round(Number(playback.duration) || 0);
+    return [
+      playback.id || '',
+      playback.title || '',
+      playback.artist || '',
+      playback.source || '',
+      playback.playing ? '1' : '0',
+      rate.toFixed(2),
+      String(dur),
+      rpcCfg.showTimestamps !== false ? 't' : 'n',
+    ].join('|');
+  }
+
   _flushPending(force = false) {
     this.pendingTimer = null;
     if (!this.connected || !this.client?.user) return;
@@ -221,8 +237,8 @@ class DiscordRpcService {
     const rpcCfg = fullCfg.discordRpc || {};
     if (!rpcCfg.enabled) return;
 
-    const playback = this.lastPlayback;
-    if (!playback || !playback.title || (!playback.playing && rpcCfg.clearOnPause)) {
+    const rawPlayback = this.lastPlayback;
+    if (!rawPlayback || !rawPlayback.title || (!rawPlayback.playing && rpcCfg.clearOnPause)) {
       if (force || this.lastSentKey !== '__cleared__') {
         this.lastSentKey = '__cleared__';
         this.client.user.clearActivity?.().catch(() => {});
@@ -230,19 +246,17 @@ class DiscordRpcService {
       return;
     }
 
-    const rate = Number(playback.playbackRate) > 0 ? Number(playback.playbackRate) : 1;
-    const key = [
-      playback.id || '',
-      playback.title || '',
-      playback.artist || '',
-      playback.source || '',
-      playback.playing ? '1' : '0',
-      rate.toFixed(2),
-      rpcCfg.showTimestamps !== false ? 't' : 'n',
-    ].join('|');
-
     const now = Date.now();
-    const pos = Number(playback.currentTime) || 0;
+    const rate = Number(rawPlayback.playbackRate) > 0 ? Number(rawPlayback.playbackRate) : 1;
+    const lagSec = rawPlayback.playing && this.lastPlaybackAt > 0
+      ? Math.max(0, (now - this.lastPlaybackAt) / 1000)
+      : 0;
+    const dur = Number(rawPlayback.duration) || 0;
+    const rawPos = Number(rawPlayback.currentTime) || 0;
+    const pos = dur > 0 ? Math.min(dur, rawPos + lagSec * rate) : (rawPos + lagSec * rate);
+    const playback = { ...rawPlayback, currentTime: pos, playbackRate: rate };
+
+    const key = this._makeKey(playback, rpcCfg);
     const expectedPos = this.lastSentPos + ((now - this.lastSentAt) / 1000) * this.lastSentRate;
     const drifted = playback.playing && Math.abs(pos - expectedPos) > 1.2;
 
@@ -263,6 +277,7 @@ class DiscordRpcService {
 
   updatePlayback(playback, force = false) {
     this.lastPlayback = playback || null;
+    this.lastPlaybackAt = Date.now();
     if (!this.connected || !this.client?.user) return;
 
     const fullCfg = this.getConfig() || {};
@@ -283,16 +298,7 @@ class DiscordRpcService {
     if (isClear && this.lastSentKey === '__cleared__') return;
 
     if (!isClear) {
-      const rate = Number(playback.playbackRate) > 0 ? Number(playback.playbackRate) : 1;
-      const key = [
-        playback.id || '',
-        playback.title || '',
-        playback.artist || '',
-        playback.source || '',
-        playback.playing ? '1' : '0',
-        rate.toFixed(2),
-        rpcCfg.showTimestamps !== false ? 't' : 'n',
-      ].join('|');
+      const key = this._makeKey(playback, rpcCfg);
       const now = Date.now();
       const pos = Number(playback.currentTime) || 0;
       const expectedPos = this.lastSentPos + ((now - this.lastSentAt) / 1000) * this.lastSentRate;

@@ -54,7 +54,7 @@ class PlaybackTracker {
       this.observer.observe(document.body, { childList: true, subtree: true });
     }
     this.pollTimer = setInterval(() => {
-      if (this._getActiveAudio()) {
+      if (this._getActiveAudio() || this.bridgeState?.playing) {
         this._emit(false);
       }
     }, 1000);
@@ -70,7 +70,12 @@ class PlaybackTracker {
   }
 
   reportFromBridge(data) {
-    if (!data || typeof data !== 'object') return;
+    if (!data || typeof data !== 'object') {
+      this.bridgeState = null;
+      this.bridgeUpdatedAt = Date.now();
+      this._emit(true);
+      return;
+    }
     this.bridgeState = {
       id: data.id || '',
       slug: data.slug || '',
@@ -110,9 +115,10 @@ class PlaybackTracker {
 
   _buildSnapshot() {
     const audio = this._getActiveAudio();
-    const useBridge = this.bridgeState && (Date.now() - this.bridgeUpdatedAt) < 4000;
+    const useBridge = Boolean(this.bridgeState && this.bridgeState.title)
+      && (!audio || (Date.now() - this.bridgeUpdatedAt) < 4000);
 
-    if (useBridge && this.bridgeState.title) {
+    if (useBridge) {
       const s = { ...this.bridgeState };
       if (audio && audio.currentSrc) {
         s.playing = !audio.paused && !audio.ended;
@@ -123,6 +129,10 @@ class PlaybackTracker {
         if (Number(audio.playbackRate) > 0) {
           s.playbackRate = Number(audio.playbackRate);
         }
+      } else if (s.playing && this.bridgeUpdatedAt > 0) {
+        const dt = Math.max(0, (Date.now() - this.bridgeUpdatedAt) / 1000);
+        const extrapolated = s.currentTime + dt * s.playbackRate;
+        s.currentTime = s.duration > 0 ? Math.min(s.duration, extrapolated) : extrapolated;
       }
       return s;
     }
