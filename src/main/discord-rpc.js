@@ -53,12 +53,11 @@ function buildActivity(playback, rpcConfig = {}) {
 
   const duration = Number(playback.duration) || 0;
   const currentTime = Math.max(0, Number(playback.currentTime) || 0);
-  const rate = Number(playback.playbackRate) > 0 ? Number(playback.playbackRate) : 1;
 
   if (playback.playing && rpcConfig.showTimestamps !== false && duration > 0) {
     const now = Date.now();
-    const elapsedMs = (currentTime / rate) * 1000;
-    const remainingMs = (Math.max(0, duration - currentTime) / rate) * 1000;
+    const elapsedMs = currentTime * 1000;
+    const remainingMs = Math.max(0, duration - currentTime) * 1000;
     activity.startTimestamp = Math.floor(now - elapsedMs);
     activity.endTimestamp = Math.floor(now + remainingMs);
   }
@@ -215,7 +214,6 @@ class DiscordRpcService {
   }
 
   _makeKey(playback, rpcCfg) {
-    const rate = Number(playback.playbackRate) > 0 ? Number(playback.playbackRate) : 1;
     const dur = Math.round(Number(playback.duration) || 0);
     return [
       playback.id || '',
@@ -223,10 +221,17 @@ class DiscordRpcService {
       playback.artist || '',
       playback.source || '',
       playback.playing ? '1' : '0',
-      rate.toFixed(2),
       String(dur),
       rpcCfg.showTimestamps !== false ? 't' : 'n',
     ].join('|');
+  }
+
+  _hasDrifted(pos, rate, now) {
+    const discordPos = this.lastSentPos + ((now - this.lastSentAt) / 1000);
+    const drift = Math.abs(pos - discordPos);
+    if (Math.abs(rate - 1) <= 0.01) return drift > 1.2;
+    if (drift > 5) return true;
+    return drift > 2.5 && (now - this.lastSentAt) >= 4500;
   }
 
   _flushPending(force = false) {
@@ -257,8 +262,7 @@ class DiscordRpcService {
     const playback = { ...rawPlayback, currentTime: pos, playbackRate: rate };
 
     const key = this._makeKey(playback, rpcCfg);
-    const expectedPos = this.lastSentPos + ((now - this.lastSentAt) / 1000) * this.lastSentRate;
-    const drifted = playback.playing && Math.abs(pos - expectedPos) > 1.2;
+    const drifted = playback.playing && this._hasDrifted(pos, rate, now);
 
     if (!force && key === this.lastSentKey && !drifted) return;
 
@@ -300,9 +304,9 @@ class DiscordRpcService {
     if (!isClear) {
       const key = this._makeKey(playback, rpcCfg);
       const now = Date.now();
+      const rate = Number(playback.playbackRate) > 0 ? Number(playback.playbackRate) : 1;
       const pos = Number(playback.currentTime) || 0;
-      const expectedPos = this.lastSentPos + ((now - this.lastSentAt) / 1000) * this.lastSentRate;
-      const drifted = playback.playing && Math.abs(pos - expectedPos) > 1.2;
+      const drifted = playback.playing && this._hasDrifted(pos, rate, now);
       if (key === this.lastSentKey && !drifted) return;
     }
 

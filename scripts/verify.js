@@ -155,7 +155,7 @@ function testDiscordRpc() {
   assert.equal(act.largeImageKey, undefined, 'blob: cover must be ignored');
   assert.ok(act.startTimestamp < act.endTimestamp, 'timestamps must be ordered');
   const totalMs = act.endTimestamp - act.startTimestamp;
-  assert.ok(Math.abs(totalMs - 120000) < 2000, `expected ~120s scaled duration, got ${totalMs}`);
+  assert.ok(Math.abs(totalMs - 180000) < 2000, `expected ~180s original track duration, got ${totalMs}`);
   assert.equal(act.buttons, undefined);
 
   const actHttps = buildActivity(
